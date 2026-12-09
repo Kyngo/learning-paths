@@ -148,12 +148,7 @@ await wb.register();
 
 Verify your manifest before deployment:
 
-### Automated Validation
-
-```bash
-# Lighthouse checks manifest validity
-npx lighthouse https://localhost:3000 --only-categories=pwa --chrome-flags="--ignore-certificate-errors"
-```
+Open Chrome DevTools → **Application** → **Manifest** to inspect the parsed manifest, icon previews, and install warnings. Use the script below in CI to catch manifest and asset regressions. Confirm actual installation and launch in each target browser.
 
 ### Manual Checklist
 
@@ -161,12 +156,12 @@ npx lighthouse https://localhost:3000 --only-categories=pwa --chrome-flags="--ig
 |-------|-------------|
 | `name` or `short_name` present | Required for install prompt |
 | `start_url` set | Required — the entry point of the installed app |
-| `display` is `standalone`, `fullscreen`, or `minimal-ui` | `browser` mode prevents installation |
+| `display` is a qualifying mode | Chrome install promotion accepts `standalone`, `fullscreen`, `minimal-ui`, and `window-controls-overlay` |
 | Icons include 192×192 and 512×512 | Required for install prompt and splash screen |
 | At least one maskable icon | Recommended for adaptive icon shapes |
 | `theme_color` matches `<meta name="theme-color">` | Consistent status bar tint |
 | `background_color` set | Used during splash screen before CSS loads |
-| All icon files are reachable | 404 on an icon URL fails the audit |
+| All icon files are reachable | Verify the icon URLs return the intended image files |
 | `start_url` is within `scope` | Navigation outside scope opens in the browser |
 
 ### Programmatic Validation
@@ -174,27 +169,46 @@ npx lighthouse https://localhost:3000 --only-categories=pwa --chrome-flags="--ig
 ```javascript
 async function validateManifest() {
   const response = await fetch('/manifest.webmanifest');
+  if (!response.ok) {
+    return [`Manifest request failed: ${response.status}`];
+  }
+
   const manifest = await response.json();
   const errors = [];
-
   if (!manifest.name && !manifest.short_name) {
     errors.push('Missing name or short_name');
   }
   if (!manifest.start_url) {
     errors.push('Missing start_url');
   }
-  if (!['standalone', 'fullscreen', 'minimal-ui'].includes(manifest.display)) {
+
+  const displayModes = ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'];
+  if (!displayModes.includes(manifest.display)) {
     errors.push(`Invalid display mode: ${manifest.display}`);
   }
-  const icons = manifest.icons || [];
-  const sizes = icons.map((i) => i.sizes);
-  if (!sizes.some((s) => s?.includes('192x192'))) {
-    errors.push('Missing 192x192 icon');
-  }
-  if (!sizes.some((s) => s?.includes('512x512'))) {
-    errors.push('Missing 512x512 icon');
+  if (manifest.prefer_related_applications === true) {
+    errors.push('Set prefer_related_applications to false or omit it');
   }
 
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  for (const requiredSize of ['192x192', '512x512']) {
+    const hasSize = icons.some((icon) => icon.sizes?.toLowerCase().split(/\s+/).includes(requiredSize));
+    if (!hasSize) {
+      errors.push(`Missing ${requiredSize} icon`);
+    }
+  }
+
+  for (const icon of icons) {
+    if (!icon.src) {
+      errors.push('Missing icon src');
+      continue;
+    }
+    const iconUrl = new URL(icon.src, response.url);
+    const iconResponse = await fetch(iconUrl);
+    if (!iconResponse.ok || !iconResponse.headers.get('content-type')?.startsWith('image/')) {
+      errors.push(`Icon did not return an image: ${iconUrl}`);
+    }
+  }
   return errors;
 }
 ```
@@ -203,7 +217,7 @@ async function validateManifest() {
 
 ## Lighthouse CI
 
-Integrate Lighthouse audits into your CI pipeline to catch regressions before deployment.
+Use Lighthouse CI for performance and accessibility. Run manifest validation and browser tests separately for installation and offline behaviour. [Lighthouse removed its PWA category in version 12](https://github.com/GoogleChrome/lighthouse/releases/tag/v12.0.0).
 
 ### Installation and Configuration
 
@@ -225,11 +239,6 @@ module.exports = {
         'categories:performance': ['error', { minScore: 0.9 }],
         'categories:accessibility': ['error', { minScore: 0.9 }],
         'categories:best-practices': ['error', { minScore: 0.9 }],
-        'categories:pwa': ['warn', { minScore: 0.9 }],
-        'service-worker': 'error',
-        'installable-manifest': 'error',
-        'splash-screen': 'warn',
-        'themed-omnibox': 'warn',
       },
     },
     upload: {
@@ -252,7 +261,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - run: npm ci
       - run: npm run build
       - run: npx @lhci/cli autorun
@@ -478,8 +487,8 @@ module.exports = {
 ## Key Takeaways
 
 - Extract caching strategy logic into pure functions for unit testing; use Playwright's `context.setOffline()` for integration tests that verify offline behaviour.
-- Validate the web app manifest programmatically and via Lighthouse — a single missing field or unreachable icon can prevent installation.
-- Lighthouse CI in your pipeline catches PWA, performance, and accessibility regressions before they reach production.
+- Validate the manifest and icon URLs programmatically, then confirm installation and launch in target browsers.
+- Use Lighthouse CI for performance and accessibility. Test service-worker updates and offline journeys in a browser.
 - Set `Cache-Control: no-cache` on `sw.js` and `manifest.webmanifest` so updates propagate immediately; use `immutable` only for content-hashed assets.
 - Always have an emergency kill switch — a self-destructing service worker that clears all caches and unregisters itself in case a broken version reaches production.
 - Use Workbox's build integration (via vite-plugin-pwa or workbox-webpack-plugin) to automate precache manifest generation and runtime caching configuration.

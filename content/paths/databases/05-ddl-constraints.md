@@ -182,10 +182,15 @@ SELECT
 FROM orders
 GROUP BY DATE_TRUNC('month', order_date);
 
--- Refresh when data changes
+-- Concurrent refresh needs a full unique index on plain columns.
+CREATE UNIQUE INDEX monthly_stats_month_key ON monthly_stats (month);
+
+-- Choose one mode based on the workload.
 REFRESH MATERIALIZED VIEW monthly_stats;
-REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_stats;  -- No lock
+REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_stats;  -- Allows plain SELECTs
 ```
+
+[Concurrent refresh](https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html) requires a populated view and a qualifying unique index. It takes an [`EXCLUSIVE` lock](https://www.postgresql.org/docs/current/explicit-locking.html), which allows ordinary reads while preventing a second concurrent refresh of the same view.
 
 ---
 

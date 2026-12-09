@@ -64,28 +64,31 @@ printf("%d\n", x);    // 100 (x was modified via p)
 ## Dynamic Memory
 
 ```c
+#include <stdio.h>
 #include <stdlib.h>
 
-// Allocate
-int *arr = malloc(10 * sizeof(int));   // 10 ints, UNINITIALIZED
-int *arr = calloc(10, sizeof(int));    // 10 ints, ZEROED
+int main(void) {
+    // malloc leaves the bytes uninitialised. Use calloc(10, sizeof *arr)
+    // instead when you need the allocation zeroed.
+    int *arr = malloc(10 * sizeof *arr);
+    if (arr == NULL) {
+        perror("malloc");
+        return EXIT_FAILURE;
+    }
+    arr[0] = 42;
+    arr[9] = 100;
 
-// Check for failure
-if (arr == NULL) {
-    perror("malloc failed");
-    exit(1);
+    // realloc leaves the original allocation available on failure.
+    int *resized = realloc(arr, 20 * sizeof *arr);
+    if (resized == NULL) {
+        perror("realloc");
+        free(arr);
+        return EXIT_FAILURE;
+    }
+    arr = resized;
+    free(arr);
+    return EXIT_SUCCESS;
 }
-
-// Use
-arr[0] = 42;
-arr[9] = 100;
-
-// Resize
-arr = realloc(arr, 20 * sizeof(int)); // grow to 20 ints
-
-// Free
-free(arr);
-arr = NULL;  // prevent use-after-free
 ```
 
 ### The Four Memory Bugs

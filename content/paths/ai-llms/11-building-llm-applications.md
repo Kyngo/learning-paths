@@ -107,7 +107,7 @@ class LLMWithFallback:
     def __init__(self):
         self.models = [
             {"provider": "openai", "model": "gpt-4o"},
-            {"provider": "anthropic", "model": "claude-sonnet-4-20250514"},
+            {"provider": "anthropic", "model": "claude-sonnet-4-6"},
             {"provider": "openai", "model": "gpt-4o-mini"},  # cheaper fallback
         ]
     
@@ -473,38 +473,33 @@ def answer_question(question: str, context: list[str]) -> str:
 
 ### Langfuse Integration
 
+Use the [Langfuse Python SDK](https://langfuse.com/docs/observability/sdk/instrumentation) to record retrieval and generation as child observations. This example logs counts, model identity, and latency through the spans. Keep trace data within the application's logging policy.
+
 ```python
-from langfuse import Langfuse
-from langfuse.decorators import observe, langfuse_context
+from langfuse import get_client, observe
 
-langfuse = Langfuse()
+langfuse = get_client()
 
-@observe()
-def rag_pipeline(query: str) -> str:
-    """Full RAG pipeline with Langfuse tracing."""
-    
-    # Retrieval span
-    langfuse_context.update_current_observation(name="retrieval")
-    docs = retrieve_documents(query)
-    
-    # Generation span
-    langfuse_context.update_current_observation(name="generation")
-    response = client.chat.completions.create(
-        model="gpt-4o",
-        messages=[
-            {"role": "system", "content": "Answer based on the provided context."},
-            {"role": "user", "content": f"Context: {docs}\n\nQuery: {query}"}
-        ]
-    )
-    
-    result = response.choices[0].message.content
-    
-    # Log quality score
-    langfuse_context.score_current_trace(
-        name="relevance",
-        value=evaluate_relevance(query, result)
-    )
-    
+
+@observe(capture_input=False, capture_output=False)
+def rag_pipeline(query: str, model: str) -> str:
+    with langfuse.start_as_current_observation(as_type="span", name="retrieval") as retrieval:
+        docs = retrieve_documents(query)
+        retrieval.update(metadata={"document_count": len(docs)})
+
+    with langfuse.start_as_current_observation(
+        as_type="generation", name="generation", model=model
+    ):
+        response = client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": "Answer based on the provided context."},
+                {"role": "user", "content": f"Context: {docs}\n\nQuery: {query}"},
+            ],
+        )
+        result = response.choices[0].message.content or ""
+
+    langfuse.score_current_trace(name="relevance", value=evaluate_relevance(query, result))
     return result
 ```
 
@@ -525,12 +520,12 @@ def rag_pipeline(query: str) -> str:
 ### Token Pricing Awareness
 
 ```python
-# Pricing per 1M tokens (approximate, check current rates)
+# Illustrative USD rates per million tokens. Load current provider rates in production.
+from datetime import datetime
+
 PRICING = {
-    "gpt-4o": {"input": 2.50, "output": 10.00},
-    "gpt-4o-mini": {"input": 0.15, "output": 0.60},
-    "claude-sonnet-4-20250514": {"input": 3.00, "output": 15.00},
-    "claude-haiku-3": {"input": 0.25, "output": 1.25},
+    "small-model": {"input": 0.20, "output": 0.80},
+    "general-model": {"input": 2.00, "output": 8.00},
 }
 
 def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> float:

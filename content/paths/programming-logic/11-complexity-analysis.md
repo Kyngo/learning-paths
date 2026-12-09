@@ -183,6 +183,8 @@ def quicksort(arr):
 | Average | Random input | O(n log n) |
 | Worst | Already sorted + first element pivot | O(n²) |
 
+The example allocates new sublists at each level. With an unbalanced pivot, simultaneously live lists have lengths near `n`, `n-1`, down to 1. An in-place partition avoids those lists but can still use O(n) stack frames with this recursion pattern.
+
 ### Common Algorithms — All Three Cases
 
 | Algorithm | Best | Average | Worst | Worst space |
@@ -191,7 +193,7 @@ def quicksort(arr):
 | Binary search | O(1) | O(log n) | O(log n) | O(1) |
 | Insertion sort | O(n) | O(n²) | O(n²) | O(1) |
 | Merge sort | O(n log n) | O(n log n) | O(n log n) | O(n) |
-| Quicksort | O(n log n) | O(n log n) | O(n²) | O(log n) |
+| Quicksort (list-copying example above) | O(n log n) | O(n log n) | O(n²) | O(n²) for retained sublists with unbalanced partitions |
 | Hash table lookup | O(1) | O(1) | O(n) | O(n) |
 
 ---

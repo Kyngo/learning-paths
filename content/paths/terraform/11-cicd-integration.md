@@ -33,14 +33,15 @@ flowchart TD
     subgraph MR["On Merge Request"]
         Fmt["terraform fmt -check"]
         Fmt --> Validate["terraform validate"]
-        Validate --> Plan["terraform plan"]
-        Plan --> Comment["Post plan as MR comment"]
+        Validate --> Plan["Optional speculative plan with trusted, restricted access"]
+        Plan --> Comment["Review a sanitized preview"]
     end
     
     subgraph Merge["On Merge to Main"]
         Init["terraform init"]
         Init --> PlanProd["terraform plan -out=tfplan"]
-        PlanProd --> ApplyProd["terraform apply tfplan"]
+        PlanProd --> ReviewProd["Review saved production plan"]
+        ReviewProd --> ApplyProd["terraform apply tfplan"]
         ApplyProd --> Notify["Notify team"]
     end
     
@@ -49,9 +50,9 @@ flowchart TD
 
 ### Key Principles
 
-1. **Plan on MR** — everyone sees what will change before it happens
-2. **Apply on merge** — only approved changes reach infrastructure
-3. **Save plan artifact** — what was reviewed is exactly what gets applied
+1. **Validate every MR** — use a speculative preview when the workflow can access the target safely
+2. **Plan production after merge** — review the plan for the exact commit and deployment target
+3. **Apply the reviewed plan** — bind the apply to the saved plan from the same trusted run
 4. **Never auto-approve production** — require manual gate for prod
 
 ---
@@ -66,7 +67,7 @@ include:
     file: terraform-pipeline.gitlab-ci.yml
 
 variables:
-  TERRAFORM_IMAGE_VERSION: "1.11.4"
+  TERRAFORM_IMAGE_VERSION: "1.17.2"
   ENABLE_TEST_ENV: "true"
   ENABLE_PRE_ENV: "true"
   ENABLE_PROD_ENV: "true"
@@ -78,7 +79,11 @@ stages:
   - apply
 ```
 
+The shared include above is specific to the organization that hosts it. For a standalone pipeline, start with the example below.
+
 ### Custom Pipeline (Without Shared Template)
+
+Run credential-free validation in merge requests. Create saved plans for the test and production environments on the protected default branch. Configure short-lived credentials for the plan and apply jobs and require a production deployment approval in GitLab. Restrict plan logs and artifacts because they can contain sensitive data.
 
 ```yaml
 stages:
@@ -88,77 +93,93 @@ stages:
 
 variables:
   TF_ROOT: "states/main"
+  TF_IN_AUTOMATION: "true"
 
 .terraform-base:
-  image: hashicorp/terraform:1.11.4
+  image:
+    name: hashicorp/terraform:1.17.2
+    entrypoint: [""]
   before_script:
-    - cd $TF_ROOT
-    - terraform init -backend-config=../../config/backend/${ENVIRONMENT}.tfbackend
+    - cd "$TF_ROOT"
+
+.terraform-deployment:
+  extends: .terraform-base
+  before_script:
+    - cd "$TF_ROOT"
+    - terraform init -input=false -lockfile=readonly -backend-config="../../config/backend/${ENVIRONMENT}.tfbackend"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
 validate:
   extends: .terraform-base
   stage: validate
-  variables:
-    ENVIRONMENT: test
   script:
     - terraform fmt -check -recursive
+    - terraform init -backend=false -input=false -lockfile=readonly
     - terraform validate
   rules:
-    - if: $CI_MERGE_REQUEST_IID
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
 plan:test:
-  extends: .terraform-base
+  extends: .terraform-deployment
   stage: plan
   variables:
     ENVIRONMENT: test
   script:
-    - terraform plan -var-file=../../config/variables/test.tfvars -out=tfplan
+    - terraform plan -input=false -var-file=../../config/variables/test.tfvars -out=test.tfplan
   artifacts:
-    paths: [states/main/tfplan]
+    paths: [states/main/test.tfplan]
+    access: maintainer
     expire_in: 1 day
-  rules:
-    - if: $CI_MERGE_REQUEST_IID
 
 plan:prod:
-  extends: .terraform-base
+  extends: .terraform-deployment
   stage: plan
   variables:
     ENVIRONMENT: prod
   script:
-    - terraform plan -var-file=../../config/variables/prod.tfvars -out=tfplan
+    - terraform plan -input=false -var-file=../../config/variables/prod.tfvars -out=prod.tfplan
   artifacts:
-    paths: [states/main/tfplan]
+    paths: [states/main/prod.tfplan]
+    access: maintainer
     expire_in: 1 day
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
 
 apply:test:
-  extends: .terraform-base
+  extends: .terraform-deployment
   stage: apply
   variables:
     ENVIRONMENT: test
   script:
-    - terraform apply tfplan
-  dependencies: [plan:test]
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - terraform apply -input=false test.tfplan
+  needs:
+    - job: plan:test
+      artifacts: true
 
 apply:prod:
-  extends: .terraform-base
+  extends: .terraform-deployment
   stage: apply
   variables:
     ENVIRONMENT: prod
   script:
-    - terraform apply tfplan
-  dependencies: [plan:prod]
-  when: manual  # require human click
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    - terraform apply -input=false prod.tfplan
+  needs:
+    - job: plan:prod
+      artifacts: true
+  environment: production
+  when: manual
+  allow_failure: false
 ```
+
+The validate job needs the committed provider lock file but has no dependency on a remote state backend. Each apply downloads only its own plan from the same pipeline. See [GitLab's artifact access](https://docs.gitlab.com/ci/yaml/#artifactsaccess) and [deployment approval](https://docs.gitlab.com/ci/environments/deployment_approvals/) guidance before enabling production applies.
 
 ---
 
 ## GitHub Actions Example
+
+Pull requests run formatting and validation without production access. A trusted push to `main` creates the production plan. A reviewer inspects the plan job's restricted log and approves the `production` environment before the apply job retrieves the saved plan from that same run.
+
+Prerequisites are a private repository with appropriately restricted Actions access, a committed provider lock file, and a protected `main` branch. Configure the `production` environment with required reviewers and restrict it to `main`. Set `TF_PLAN_ROLE_ARN` and `TF_APPLY_ROLE_ARN` as repository or environment variables. Set up [GitHub OIDC in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) with a planning role restricted to this repository's `main` branch and an apply role restricted to its `production` environment. Give the planning role read access to managed resources and access to the state lock. Grant write access to managed resources only to the apply role. Use HCP Terraform or a restricted artifact store for production plans when repository-wide Actions access is too broad.
 
 ```yaml
 name: Terraform
@@ -168,36 +189,83 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.17.2"
+  TF_IN_AUTOMATION: "true"
+
 jobs:
-  plan:
+  validate:
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
         with:
-          terraform_version: 1.11.4
-      
-      - run: terraform init
-      - run: terraform fmt -check
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
-      - run: terraform plan -no-color -out=tfplan
-      
-      - uses: actions/upload-artifact@v4
+
+  plan:
+    needs: validate
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          name: tfplan
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.TF_PLAN_ROLE_ARN }}
+          aws-region: eu-central-1
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform plan -input=false -no-color -out=tfplan
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: tfplan-${{ github.run_id }}-${{ github.run_attempt }}
           path: tfplan
+          if-no-files-found: error
+          retention-days: 1
 
   apply:
+    needs: plan
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production  # requires approval
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - run: terraform init
-      - run: terraform apply -auto-approve
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }}
+          aws-region: eu-central-1
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.plan.outputs.artifact_id }}
+      - run: terraform init -input=false -lockfile=readonly
+      - run: terraform apply -input=false tfplan
 ```
+
+If the plan expires or becomes stale because the target state changes, rerun the full workflow and review the new plan. The artifact ID ties apply to an immutable plan from this run. Pin third-party actions to reviewed commit SHAs in production.
 
 ---
 
@@ -217,7 +285,8 @@ Why this matters:
 
 - Between plan and apply, infrastructure could change
 - Without a saved plan, `apply` re-plans and might do something different
-- The plan artifact ensures what was reviewed = what gets applied
+- Applying the saved plan uses the reviewed operations. A stale plan must be regenerated and reviewed.
+- Binary plan files can store [sensitive values in cleartext](https://developer.hashicorp.com/terraform/cli/commands/plan). Restrict access to plans and logs, avoid public uploads, and keep retention short.
 
 ---
 
@@ -255,7 +324,7 @@ assume-role:
 
 ### Least Privilege
 
-The CI/CD role should only have permissions needed for the resources it manages:
+Grant infrastructure permissions separately according to the resources each role manages. The following example is limited to the state and native lock objects of a single default workspace. Add KMS permissions when the bucket uses a customer managed key. A planning role can omit state writes if it only runs ordinary speculative planning.
 
 ```json
 {
@@ -263,28 +332,23 @@ The CI/CD role should only have permissions needed for the resources it manages:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "ec2:*",
-        "ecs:*",
-        "rds:*",
-        "s3:*"
-      ],
-      "Resource": "*",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::terraform-state",
       "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "eu-central-1"
+        "StringLike": {
+          "s3:prefix": ["prod/terraform.tfstate", "prod/terraform.tfstate.tflock"]
         }
       }
     },
     {
       "Effect": "Allow",
       "Action": ["s3:GetObject", "s3:PutObject"],
-      "Resource": "arn:aws:s3:::terraform-state/*"
+      "Resource": "arn:aws:s3:::terraform-state/prod/terraform.tfstate"
     },
     {
       "Effect": "Allow",
-      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
-      "Resource": "arn:aws:dynamodb:*:*:table/terraform-locks"
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::terraform-state/prod/terraform.tfstate.tflock"
     }
   ]
 }

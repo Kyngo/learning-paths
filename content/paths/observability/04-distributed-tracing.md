@@ -227,12 +227,12 @@ AWS's native tracing service. Integrated with Lambda, API Gateway, ECS, EKS.
 
 | Feature | Details |
 |---------|---------|
-| Integration | Native with AWS services (no SDK needed for Lambda) |
+| Integration | AWS service integrations plus OpenTelemetry for application instrumentation |
 | Sampling | Centralised sampling rules |
 | Service Map | Automatic topology visualisation |
 | Pricing | Pay per trace recorded and scanned |
 
-X-Ray SDK adds trace context automatically for AWS SDK calls, HTTP clients, and SQL queries.
+Use an OpenTelemetry SDK or AWS Distro for OpenTelemetry to instrument new applications and export to X-Ray. AWS placed the X-Ray SDKs and daemon into [security-only maintenance](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-daemon-timeline.html) on 25 February 2026. The X-Ray service remains a trace backend.
 
 ### Zipkin
 

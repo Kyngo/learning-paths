@@ -39,7 +39,6 @@ graph LR
     end
     PA <-->|Direct IP| PC
     PB <-->|Direct IP| PD
-    PA <-->|localhost shared| PB
 ```
 
 > Containers within the same pod share the network namespace — they communicate via `localhost`.
@@ -131,62 +130,66 @@ Pods can now connect to `database.default.svc.cluster.local` — it resolves to 
 
 ---
 
-## Ingress
+## Gateway API
 
-Ingress manages external HTTP/HTTPS access to services — routing by host and path, TLS termination, and more.
+Gateway API manages external HTTP and HTTPS access to Services. A `GatewayClass` selects a controller, a `Gateway` defines infrastructure and listeners, and an `HTTPRoute` attaches application routing to a listener. This allows platform and application teams to manage their own resources.
 
-```mermaid
-graph LR
-    Client[External Client] --> IC[Ingress Controller<br>nginx / ALB / Traefik]
-    IC -->|/api| SVC1[api-service]
-    IC -->|/web| SVC2[web-service]
-    IC -->|app.example.com| SVC3[app-service]
-```
+### Route HTTP traffic with Envoy Gateway
 
-### Ingress Resource
+Use a disposable cluster with access to `kubectl`. Install Envoy Gateway and its Gateway API CRDs using the [controller quickstart](https://gateway.envoyproxy.io/docs/tasks/quickstart/). From the quickstart manifest, apply only the `backend` ServiceAccount, Service, and Deployment in the `default` namespace. Use the GatewayClass, Gateway, and HTTPRoute below in place of the quickstart routing resources.
 
 ```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
 metadata:
-  name: main-ingress
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
-    cert-manager.io/cluster-issuer: letsencrypt-prod
+  name: learning-gateway
 spec:
-  ingressClassName: nginx
-  tls:
-    - hosts:
-        - app.example.com
-      secretName: app-tls-cert
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: learning-gateway
+  namespace: default
+spec:
+  gatewayClassName: learning-gateway
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: learning-route
+  namespace: default
+spec:
+  parentRefs:
+    - name: learning-gateway
+      sectionName: http
   rules:
-    - host: app.example.com
-      http:
-        paths:
-          - path: /api
-            pathType: Prefix
-            backend:
-              service:
-                name: api-service
-                port:
-                  number: 80
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: web-frontend
-                port:
-                  number: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: backend
+          port: 3000
 ```
 
-### Popular Ingress Controllers
+Save the manifest as `learning-gateway.yaml`, then apply and inspect it:
 
-| Controller | Backed By | Strengths |
-|------------|-----------|-----------|
-| **NGINX Ingress** | NGINX | Most popular, feature-rich, wide community |
-| **AWS ALB Ingress** | Application Load Balancer | Native AWS integration, WAF support |
-| **Traefik** | Traefik Proxy | Auto-discovery, middleware chains, dashboard |
-| **Istio Gateway** | Envoy | Service mesh integration, traffic splitting |
+```bash
+kubectl apply -f learning-gateway.yaml
+kubectl get gateway learning-gateway
+kubectl describe httproute learning-route
+```
+
+Check for `Accepted=True` and `ResolvedRefs=True` on the route. Call `/api` on the Gateway address when it is reachable. On a local cluster without a load balancer, use the quickstart's port-forward method and select the generated Envoy Service with `gateway.envoyproxy.io/owning-gateway-name=learning-gateway`. Remove the example with `kubectl delete -f learning-gateway.yaml`.
+
+### Existing Ingress deployments
+
+The [Ingress API](https://kubernetes.io/docs/concepts/services-networking/ingress/) remains stable and is frozen. It still requires a maintained controller. The Kubernetes community's [Ingress NGINX controller](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/) retired in March 2026. For new deployments, start with Gateway API and verify the chosen controller's conformance and feature support.
 
 ---
 
@@ -209,12 +212,12 @@ spec:
     - Egress
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app: frontend     # Only frontend pods can reach backend
         - namespaceSelector:
             matchLabels:
-              env: production   # Only from production namespace
+              kubernetes.io/metadata.name: production
+          podSelector:
+            matchLabels:
+              app: frontend
       ports:
         - protocol: TCP
           port: 8080
@@ -235,6 +238,8 @@ spec:
         - protocol: UDP
           port: 53
 ```
+
+The source selectors belong to one `from` entry, so the inbound source must satisfy both selectors. Separate entries would permit either condition. [Kubernetes NetworkPolicies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 
 ### Default Deny All (Best Practice for Production)
 
@@ -314,7 +319,7 @@ A service mesh adds observability, security, and traffic control at the network 
 1. **Every pod gets its own IP** — the flat network model means no NAT between pods regardless of which node they're on.
 2. **Services are the stable abstraction** — pods come and go, but Service IPs and DNS names are persistent.
 3. **Use ClusterIP for internal, LoadBalancer for external** — NodePort is rarely appropriate in production.
-4. **Ingress routes HTTP traffic** — it's the L7 entry point for external clients, handling host/path routing and TLS.
+4. **Gateway API routes external HTTP traffic** through listeners and routes. Use the frozen Ingress API with a maintained controller when supporting existing manifests.
 5. **NetworkPolicies are essential for security** — start with deny-all, then whitelist necessary traffic.
 6. **DNS is built-in** — service discovery is automatic via CoreDNS. Use service names, not IPs.
 7. **Service meshes add power but complexity** — adopt them when you genuinely need mTLS, traffic splitting, or deep observability across many services.

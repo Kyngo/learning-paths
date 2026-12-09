@@ -17,25 +17,24 @@ A comprehensive learning path covering the theory, architecture, and practical a
 
 ## How This Path Is Organized
 
-Each section below is an overview. Deep-dive files for each topic live alongside this README:
+Use this overview to choose a topic, then open its lesson for code and worked examples.
 
-```text
-paths/ai-llms/
-├── README.md                  ← You are here (map file)
-├── 01-foundations.md
-├── 02-transformer-architecture.md
-├── 03-language-models.md
-├── 04-training-fine-tuning.md
-├── 05-prompt-engineering.md
-├── 06-rag.md
-├── 07-agents-tool-use.md
-├── 08-inference-deployment.md
-├── 09-evaluation-safety.md
-├── 10-multimodal-models.md
-├── 11-building-llm-apps.md
-├── 12-ai-assisted-development.md
-└── 13-using-ai-effectively.md
-```
+1. [Neural Networks and Deep Learning]({{< relref "01-neural-networks-deep-learning" >}})
+2. [Transformer Architecture]({{< relref "02-transformer-architecture" >}})
+3. [Language Models]({{< relref "03-language-models" >}})
+4. [Training and Fine-Tuning]({{< relref "04-training-fine-tuning" >}})
+5. [Prompt Engineering]({{< relref "05-prompt-engineering" >}})
+6. [Retrieval-Augmented Generation]({{< relref "06-retrieval-augmented-generation" >}})
+7. [Agents and Tool Use]({{< relref "07-agents-tool-use" >}})
+8. [Inference and Deployment]({{< relref "08-inference-deployment" >}})
+9. [Evaluation and Safety]({{< relref "09-evaluation-safety" >}})
+10. [Multimodal Models]({{< relref "10-multimodal-models" >}})
+11. [Building LLM Applications]({{< relref "11-building-llm-applications" >}})
+12. [AI-Assisted Development]({{< relref "12-ai-assisted-development" >}})
+13. [Using AI Effectively]({{< relref "13-using-ai-effectively" >}})
+14. [Agents, Skills and Steering]({{< relref "14-agents-skills-steering" >}})
+15. [Model Context Protocol (MCP)]({{< relref "15-mcp" >}})
+16. [Agent2Agent Protocol (A2A)]({{< relref "16-acp" >}})
 
 ```mermaid
 flowchart LR
@@ -51,6 +50,9 @@ flowchart LR
     E --> K[11: LLM Apps]
     K --> L[12: AI Dev]
     K --> M[13: Using AI]
+    G --> N[14: Skills and Steering]
+    N --> O[15: MCP]
+    N --> P[16: A2A]
 ```
 
 ---
@@ -441,7 +443,7 @@ Models that process and generate across modalities — text, images, audio, vide
 |----------|-------------|----------|
 | Unified transformer | All modalities share one model | GPT-4o, Gemini |
 | Modality adapters | Encoders project into shared space | LLaVA, BLIP-2 |
-| Diffusion + LLM | Separate generation and understanding | DALL-E 3 + GPT-4 |
+| Dedicated generation and understanding | Generate or edit images with an image model and analyze them with a vision-capable model | GPT Image plus a vision-capable text model |
 
 ### Key Capabilities
 

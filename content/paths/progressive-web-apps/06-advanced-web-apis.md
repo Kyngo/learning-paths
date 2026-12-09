@@ -325,23 +325,22 @@ async function updateArticlesCache() {
 | Minimum interval | Browser decides actual frequency based on engagement |
 | Site engagement | Only works for sites the user visits frequently |
 | No guarantee | Browser may delay or skip syncs to preserve battery |
-| Chrome-only | Not supported in Firefox or Safari as of 2025 |
+| Availability | [Limited browser support](https://developer.mozilla.org/en-US/docs/Web/API/Web_Periodic_Background_Synchronization_API). Offer a manual refresh and use foreground refresh as a fallback. |
 
 ---
 
-## API Support Summary
+## Checking Browser Support
 
-| API | Chrome | Firefox | Safari | Edge |
-|-----|--------|---------|--------|------|
-| Web Share | ✅ | ✅ (Android) | ✅ | ✅ |
-| Share Target | ✅ | ❌ | ❌ | ✅ |
-| File System Access | ✅ | ❌ | ❌ | ✅ |
-| Badging | ✅ | ❌ | ✅ (17.4+) | ✅ |
-| Web Bluetooth | ✅ | ❌ | ❌ | ✅ |
-| Web USB | ✅ | ❌ | ❌ | ✅ |
-| Periodic Background Sync | ✅ | ❌ | ❌ | ✅ |
+Check compatibility for the specific API you use. Support can differ by OS, device, permission, and installed status.
 
-**Always feature-detect.** Never assume an API is available based on the browser name.
+| Feature | Compatibility to check |
+|---------|------------------------|
+| Sharing out | [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Share_API) and `navigator.canShare()` for file payloads |
+| Receiving shares | [Web Share Target manifest member](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/share_target) |
+| Files | [Native picker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showOpenFilePicker) and [origin-private file system](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) have different availability |
+| Badges, peripherals, background refresh | [Badging](https://developer.mozilla.org/en-US/docs/Web/API/Badging_API), [Bluetooth](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API), [USB](https://developer.mozilla.org/en-US/docs/Web/API/WebUSB_API), and [periodic sync](https://developer.mozilla.org/en-US/docs/Web/API/Web_Periodic_Background_Synchronization_API) |
+
+Feature-detect at runtime and handle denied permission or a missing API. Test the fallback on a browser where the feature is unavailable.
 
 ---
 

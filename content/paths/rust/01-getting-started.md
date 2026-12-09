@@ -101,7 +101,7 @@ myproject/
 [package]
 name = "myproject"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

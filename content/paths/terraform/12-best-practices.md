@@ -90,7 +90,7 @@ resource "aws_ecs_cluster" "main" {
 
 ```hcl
 terraform {
-  required_version = "~> 1.11.0"  # allows 1.11.x, blocks 1.12+
+  required_version = "~> 1.17.0"  # allows 1.17.x, blocks 1.18+
 }
 ```
 
@@ -173,11 +173,11 @@ data "aws_secretsmanager_secret_version" "db" {
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "company-terraform-state"
-    key            = "prod/terraform.tfstate"
-    region         = "eu-central-1"
-    encrypt        = true                    # SSE-KMS encryption
-    dynamodb_table = "terraform-locks"       # state locking
+    bucket       = "company-terraform-state"
+    key          = "prod/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true # server-side encryption
+    use_lockfile = true
   }
 }
 ```
@@ -187,6 +187,7 @@ Bucket policy:
 - Deny unencrypted uploads
 - Restrict access to CI/CD role and admins only
 - Enable versioning (recover from corruption)
+- Grant read, write, and delete access to the specific `.tflock` object for the Terraform role. See the [S3 permissions guide](https://developer.hashicorp.com/terraform/language/backend/s3#permissions-required).
 - Enable access logging
 
 ### .gitignore

@@ -362,7 +362,7 @@ git push --force  # AVOID
 
 ## Key Takeaways
 
-1. **Rebase replays commits** onto a new base, creating new commit objects with new SHA-1 hashes
+1. **Rebase replays commits** onto a new base, creating new commit objects with new object IDs
 2. **The golden rule** — never rebase commits that others may have based work on
 3. **Interactive rebase** (`-i`) lets you squash, fixup, reword, edit, drop, and reorder commits
 4. **Autosquash** with `--fixup` commits streamlines the cleanup workflow

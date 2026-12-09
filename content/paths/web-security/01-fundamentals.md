@@ -115,22 +115,22 @@ No single control stops all attacks. Defence in depth layers multiple independen
 
 ---
 
-## The OWASP Top 10 (2021)
+## The OWASP Top 10 (2025)
 
-The Open Worldwide Application Security Project (OWASP) publishes a regularly updated list of the most critical web application security risks. The 2021 edition:
+The [OWASP Top 10:2025](https://top10.owasp.org/2025/) is a risk awareness guide for web applications.
 
 | # | Category | Description | This Path |
 |---|----------|-------------|-----------|
-| A01 | **Broken Access Control** | Users act outside intended permissions | Section 5 |
-| A02 | **Cryptographic Failures** | Weak or missing encryption of sensitive data | Section 8 |
-| A03 | **Injection** | SQL, NoSQL, OS, LDAP injection | Section 2 |
-| A04 | **Insecure Design** | Missing security controls at design level | This section |
-| A05 | **Security Misconfiguration** | Default credentials, open cloud storage, verbose errors | Section 8, 9 |
-| A06 | **Vulnerable & Outdated Components** | Using libraries with known CVEs | Section 10 |
-| A07 | **Identification & Authentication Failures** | Broken auth, weak passwords, missing MFA | Section 4 |
-| A08 | **Software & Data Integrity Failures** | CI/CD pipeline attacks, unsigned updates | Section 10 |
-| A09 | **Security Logging & Monitoring Failures** | No audit trail, no alerting | Section 10 |
-| A10 | **Server-Side Request Forgery (SSRF)** | Tricking server into making requests | Section 7 |
+| A01 | **Broken Access Control** | Missing authorisation or restrictions on server-side requests | Sections 5 and 7 |
+| A02 | **Security Misconfiguration** | Unsafe defaults or verbose errors | Sections 8 and 9 |
+| A03 | **Software Supply Chain Failures** | Untrusted or vulnerable dependencies and build systems | Section 10 |
+| A04 | **Cryptographic Failures** | Weak or missing protection for sensitive data | Section 8 |
+| A05 | **Injection** | Untrusted input interpreted as code or commands | Sections 2 and 3 |
+| A06 | **Insecure Design** | Missing security controls at design level | This section |
+| A07 | **Authentication Failures** | Weak authentication or session handling | Section 4 |
+| A08 | **Software or Data Integrity Failures** | Software or data accepted without verifying its integrity | Section 10 |
+| A09 | **Security Logging and Alerting Failures** | Missing audit trails or alerts that never reach responders | Section 10 |
+| A10 | **Mishandling of Exceptional Conditions** | Controls that fail open or leak information when errors occur | Sections 9 and 10 |
 
 ### How to Use the OWASP Top 10
 
@@ -139,7 +139,7 @@ The Top 10 is **not** a checklist — it is a risk awareness document. Use it to
 1. **Prioritise** — focus on the categories most relevant to your application
 2. **Educate** — use it as a training tool for development teams
 3. **Audit** — verify each category is addressed in your threat model
-4. **Benchmark** — compare your controls against industry expectations
+4. **Verify** — use the [OWASP Application Security Verification Standard](https://asvs.owasp.org/) to define testable requirements for your application
 
 ---
 

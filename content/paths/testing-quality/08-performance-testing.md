@@ -334,6 +334,8 @@ export default function () {
 
 ### GitHub Actions Example
 
+The [k6 setup action](https://github.com/grafana/setup-k6-action) installs the specified k6 version. The [run action](https://github.com/grafana/run-k6-action) executes the test. Start the application under test in CI or point the script at a dedicated test environment before running this job.
+
 ```yaml
 name: Performance Tests
 on:
@@ -344,16 +346,23 @@ jobs:
   load-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: '2.4.0'
 
       - name: Run k6 load test
-        uses: grafana/k6-action@v0.3.1
+        uses: grafana/run-k6-action@v1
         with:
-          filename: tests/performance/load-test.js
+          path: tests/performance/load-test.js
           flags: --out json=results.json
 
       - name: Upload results
-        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
         with:
           name: k6-results
           path: results.json

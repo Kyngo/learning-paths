@@ -77,18 +77,14 @@ OAuth 2.0 is an authorization framework that enables third-party applications to
 
 ```mermaid
 flowchart TD
-    A[What type of client?] --> B{Has a backend?}
-    B -->|Yes, web server| C[Authorization Code]
-    B -->|No, SPA/mobile| D[Authorization Code + PKCE]
-    A --> E{Machine-to-machine?}
-    E -->|Yes| F[Client Credentials]
-    A --> G{Legacy, trusted first-party?}
-    G -->|Yes| H[Resource Owner Password<br/>⚠️ Deprecated]
+    A[What needs access?] -->|User delegation, web backend| B[Authorization Code + PKCE and client authentication]
+    A -->|User delegation, SPA or mobile| C[Authorization Code + PKCE]
+    A -->|Service acting on its own behalf| D[Client Credentials]
 ```
 
 ### Authorization Code Flow
 
-Used by web applications with a server-side component:
+Public clients such as browser and mobile apps must use PKCE. Use PKCE with confidential clients such as web backends as well, alongside their registered client authentication method. The resource owner password grant must not be used. Follow [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) for current OAuth security guidance.
 
 ```mermaid
 sequenceDiagram
@@ -98,11 +94,11 @@ sequenceDiagram
     participant API
 
     User->>App: Click "Login"
-    App->>AuthServer: Redirect to /authorize
+    App->>AuthServer: Redirect to /authorize with PKCE challenge
     AuthServer->>User: Show login page
     User->>AuthServer: Enter credentials
     AuthServer->>App: Redirect with authorization code
-    App->>AuthServer: Exchange code for tokens (+ client_secret)
+    App->>AuthServer: Exchange code, PKCE verifier, and client authentication
     AuthServer-->>App: Access token + Refresh token
     App->>API: Request with access token
     API-->>App: Protected resource
@@ -115,7 +111,9 @@ GET https://auth.example.com/authorize?
   client_id=my_app&
   redirect_uri=https://myapp.com/callback&
   scope=read:orders write:orders&
-  state=random_csrf_token
+  state=random_csrf_token&
+  code_challenge=CHALLENGE&
+  code_challenge_method=S256
 
 # Step 2: Exchange code for token
 POST https://auth.example.com/token
@@ -123,6 +121,7 @@ Content-Type: application/x-www-form-urlencoded
 
 grant_type=authorization_code&
 code=AUTH_CODE_FROM_CALLBACK&
+code_verifier=VERIFIER&
 client_id=my_app&
 client_secret=SECRET&
 redirect_uri=https://myapp.com/callback
@@ -130,7 +129,7 @@ redirect_uri=https://myapp.com/callback
 
 ### Authorization Code with PKCE
 
-PKCE (Proof Key for Code Exchange) adds security for public clients (SPAs, mobile apps) that can't safely store a `client_secret`:
+PKCE (Proof Key for Code Exchange) binds the authorization request and the token exchange to the same verifier. Create a fresh verifier for each authorization request and keep it through the callback.
 
 ```python
 import hashlib, base64, secrets
@@ -150,7 +149,7 @@ code_challenge = base64.urlsafe_b64encode(
 # POST /token ... &code_verifier=VERIFIER
 ```
 
-The authorization server verifies that `SHA256(code_verifier) == code_challenge`, proving the token requester is the same entity that initiated the flow.
+The authorization server hashes `code_verifier` with SHA-256, applies base64url encoding without padding, and compares the result with the challenge saved for that authorization code.
 
 ### Client Credentials Flow
 

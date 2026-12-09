@@ -12,7 +12,7 @@ Master the internals, workflows, and advanced techniques that separate everyday 
 
 | Section | Topic | Key Skills |
 |---------|-------|------------|
-| 01 | Git Internals | Object model, SHA-1 hashing, plumbing commands |
+| 01 | Git Internals | Object model, object formats, plumbing commands |
 | 02 | Rebase Workflows | Interactive rebase, history rewriting, autosquash |
 | 03 | Reflog & Recovery | Recovering lost commits, undoing mistakes |
 | 04 | Advanced Branching | Worktrees, bisect, cherry-pick, sparse checkout |

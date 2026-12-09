@@ -299,15 +299,15 @@ Table: Orders
 
 ### ElastiCache
 
-Managed Redis or Memcached:
+Managed [Valkey, Redis OSS, and Memcached](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html):
 
 | Use Case | Service |
 |----------|---------|
-| Session storage | Redis |
+| Session storage | Valkey or Redis OSS |
 | Caching (simple) | Memcached |
-| Caching (complex, persistence) | Redis |
-| Pub/sub, queues | Redis |
-| Leaderboards, counters | Redis |
+| Caching (complex, persistence) | Valkey or Redis OSS |
+| Pub/sub, queues | Valkey or Redis OSS |
+| Leaderboards, counters | Valkey or Redis OSS |
 
 ### Key Takeaway
 
@@ -370,7 +370,7 @@ flowchart TD
 ```text
 VPC: 10.0.0.0/16 (65,536 IPs)
 ├── Public subnets (internet-facing)
-│   ├── 10.0.1.0/24 (AZ-a) — ALB, NAT Gateway, bastion
+│   ├── 10.0.1.0/24 (AZ-a) — ALB, zonal NAT Gateway, bastion
 │   ├── 10.0.2.0/24 (AZ-b)
 │   └── 10.0.3.0/24 (AZ-c)
 ├── Private subnets (application tier)

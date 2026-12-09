@@ -63,7 +63,7 @@ The OS decides which process gets CPU time:
 |-----------|-------------|----------|
 | Round Robin | Fixed time slice per process | General purpose |
 | Priority | Higher priority runs first | Real-time systems |
-| CFS (Completely Fair) | Proportional CPU time | Linux default |
+| EEVDF (Earliest Eligible Virtual Deadline First) | Eligible tasks run in virtual deadline order | Modern Linux fair scheduling, following CFS |
 | FIFO | First come, first served | Batch processing |
 
 ### Context Switch

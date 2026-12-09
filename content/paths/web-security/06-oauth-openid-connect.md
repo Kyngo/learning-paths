@@ -29,7 +29,7 @@ weight: 6
 
 ### Authorization Code (with PKCE) — Recommended for All Clients
 
-This is the **only recommended grant** for browser-based and mobile applications. PKCE (Proof Key for Code Exchange) prevents authorisation code interception.
+Use **Authorization Code with PKCE** for interactive sign-in from browser-based and native applications. PKCE (Proof Key for Code Exchange) binds the code to the client that initiated the flow so an intercepted code cannot be redeemed without its verifier.
 
 ```text
 ┌──────────┐                              ┌──────────────────┐
@@ -140,9 +140,9 @@ A long-lived token used to obtain new access tokens without re-authenticating. M
 
 | Token | Lifetime | Storage | Sent To |
 |-------|----------|---------|---------|
-| Access Token | 5–60 minutes | Memory (SPA) or HttpOnly cookie | Resource Server (API) |
-| ID Token | 5–60 minutes | Memory (SPA) | Client only — never sent to API |
-| Refresh Token | Hours to days | HttpOnly cookie (rotation required) | Auth Server only |
+| Access token | Short-lived, set by the issuer | Backend session or browser memory, depending on architecture | Resource server |
+| ID token | Set by the issuer | OpenID Connect client, if retained | OpenID Connect client |
+| Refresh token | Set by the issuer | Prefer a backend session for browser apps | Authorization server's token endpoint |
 
 ---
 
@@ -159,7 +159,7 @@ scope=openid profile email read:bookings write:bookings
 | `openid` | Required for OIDC — returns an ID token |
 | `profile` | User's name, picture, etc. |
 | `email` | User's email and verified status |
-| `offline_access` | Issues a refresh token |
+| `offline_access` | Requests offline access, subject to provider policy and consent |
 | Custom (`read:bookings`) | Application-specific permissions |
 
 **Principle of least privilege applies:** request only the scopes your application actually needs.
@@ -168,31 +168,26 @@ scope=openid profile email read:bookings write:bookings
 
 ## Token Storage (Client-Side)
 
-This is one of the most debated topics in web security. The right answer depends on your architecture.
+Choose a browser architecture using [RFC 10017](https://www.rfc-editor.org/rfc/rfc10017.html). Token storage affects whether malicious JavaScript can steal a credential for later use. The ability to act through the victim's browser is a separate risk.
 
-| Storage | XSS Risk | CSRF Risk | Recommendation |
-|---------|----------|-----------|----------------|
-| `localStorage` | ❌ Vulnerable (JS can read) | ✅ Immune | ❌ Avoid for access tokens |
-| `sessionStorage` | ❌ Vulnerable (JS can read) | ✅ Immune | ❌ Avoid for access tokens |
-| `HttpOnly` cookie | ✅ Immune (JS cannot read) | ❌ Vulnerable | ✅ Use with SameSite + CSRF token |
-| In-memory variable | ✅ Immune (lost on refresh) | ✅ Immune | ✅ Best for SPAs (short sessions) |
-| BFF pattern (server-side) | ✅ Immune | ✅ Managed server-side | ✅ Best overall for SPAs |
+| Architecture | Exposure to malicious JavaScript | CSRF considerations |
+|--------------|-----------------------------------|---------------------|
+| Browser client with tokens in web storage | Same-origin script can read stored tokens | Authorization headers set by application code are not attached automatically by the browser |
+| Browser client with tokens in memory | Tokens are less persistent, but script can still compromise the client and act in its context | Protect the authorisation flow and review any cookies used by application endpoints |
+| Token-mediating backend | Backend retains the refresh token, while the browser receives access tokens | Protect cookie-authenticated backend endpoints against CSRF |
+| Backend for Frontend (BFF) | OAuth tokens stay on the server. Script can still send authenticated requests through the browser | Protect the session cookie and enforce CSRF controls at the backend |
 
 ### Backend-for-Frontend (BFF) Pattern
 
-The SPA never handles tokens directly. A backend proxy manages the OAuth flow and stores tokens in server-side sessions:
+The browser sends a session cookie to the BFF. The BFF exchanges the code with the authorization server, stores the OAuth tokens in the server-side session, and attaches the access token to requests it makes to the API.
 
 ```text
-┌──────────┐     ┌─────────────┐     ┌──────────────┐     ┌──────────┐
-│  Browser  │────▶│  BFF (Nuxt  │────▶│  Auth Server  │     │  API     │
-│  (SPA)    │◀────│  Server)    │◀────│  (Keycloak)   │     │  Server  │
-│           │     │             │────────────────────────▶  │          │
-│  Cookie:  │     │  Stores     │     │               │     │          │
-│  session  │     │  tokens in  │     └──────────────┘     └──────────┘
-│  only     │     │  server     │
-└──────────┘     │  session    │
-                  └─────────────┘
+Browser ── session cookie ──▶ BFF ── access token ──▶ API
+                               │
+                               └── token exchange ──▶ Authorization server
 ```
+
+Use a Secure, HttpOnly session cookie, a SameSite setting compatible with your sign-in flow, and explicit CSRF protection for state-changing endpoints. Keep browser-side XSS defences in place even when the BFF handles every token.
 
 ---
 
@@ -294,9 +289,9 @@ Use this endpoint to dynamically configure your OAuth client — do not hardcode
 
 ## Key Takeaways
 
-- **Authorization Code + PKCE** is the only recommended grant for browser and mobile applications — the Implicit Grant is deprecated.
+- **Use Authorization Code + PKCE** for interactive browser and mobile sign-in. [OAuth Security BCP](https://www.rfc-editor.org/rfc/rfc9700.html)
 - **Client Credentials** is for machine-to-machine flows where no user is involved.
-- **Never store access tokens in `localStorage`** — use HttpOnly cookies with SameSite, in-memory variables, or the BFF pattern.
+- **Keep OAuth tokens on the BFF when feasible.** For browser-only clients, limit persistence and follow RFC 10017's browser-specific guidance.
 - **Always validate tokens** server-side: verify issuer, audience, expiration, signature, and scope.
-- **Enable refresh token rotation** and detect reuse to limit the blast radius of token theft.
+- **Protect public-client refresh tokens** with rotation and reuse detection or sender-constraining, as specified by RFC 9700.
 - **Register exact redirect URIs** with the authorisation server — open redirects enable authorisation code theft.

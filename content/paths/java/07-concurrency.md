@@ -255,26 +255,31 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
         .toList();
 }
 
-// Structured Concurrency (Preview, Java 21+)
-try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
-    Subtask<String> user = scope.fork(() -> fetchUser(id));
-    Subtask<List<Order>> orders = scope.fork(() -> fetchOrders(id));
-    
-    scope.join();           // Wait for all
-    scope.throwIfFailed();  // Propagate first failure
-    
+```
+
+### Structured Concurrency (JDK 25 preview)
+
+This example uses the [JDK 25 preview API](https://docs.oracle.com/en/java/javase/25/core/structured-concurrency.html). Compile with `javac --enable-preview --release 25` and launch with `java --enable-preview`. Earlier previews, including JDK 21, use different APIs.
+
+```java
+// Import java.util.concurrent.StructuredTaskScope.
+try (var scope = StructuredTaskScope.open()) {
+    var user = scope.fork(() -> fetchUser(id));
+    var orders = scope.fork(() -> fetchOrders(id));
+
+    scope.join();  // Wait for success or propagate a subtask failure.
     return new Dashboard(user.get(), orders.get());
 }
 ```
 
 ### When to Use Virtual vs Platform Threads
 
-| Use Virtual Threads | Use Platform Threads |
+| Use Virtual Threads | Use a Bounded Pool for Platform Threads |
 |---|---|
-| I/O-bound tasks (HTTP, DB, file) | CPU-bound computation |
-| High concurrency (thousands of tasks) | Low concurrency with shared mutable state |
-| Simple blocking code style | Need thread-local storage |
-| Replacing reactive/async frameworks | Pinning concerns (synchronized blocks) |
+| Many tasks wait on blocking I/O | CPU-bound tasks sized to the available cores |
+| Code benefits from a straightforward blocking style | Work must run on a small, long-lived worker pool |
+
+Both kinds of thread can use thread locals. Avoid using virtual-thread counts as a limit on database or API concurrency. Use a separate bound for that resource. JDK 21 can pin carrier threads when blocking inside `synchronized`. [JDK 24 removes this monitor-related pinning](https://docs.oracle.com/en/java/javase/24/migrate/significant-changes-jdk-24.html), although native and foreign calls can still pin.
 
 ---
 
@@ -367,9 +372,9 @@ public class DashboardService {
 
 1. **Never use raw `Thread`** — use `ExecutorService` for thread management
 2. **CompletableFuture** for async composition — chain, combine, handle errors
-3. **Virtual threads** (Java 21+) replace reactive frameworks for I/O-bound work
+3. **Virtual threads** (Java 21+) can simplify high-concurrency blocking I/O
 4. **Prefer `AtomicInteger`/`LongAdder`** over `synchronized` for simple counters
 5. **Bounded queues** prevent memory exhaustion in producer-consumer patterns
 6. **Always shut down executors** — use try-with-resources (Java 19+) or shutdown/awaitTermination
 7. **Avoid `synchronized`** on public methods — use private lock objects
-8. **Structured concurrency** (preview) makes concurrent code as readable as sequential
+8. **Structured concurrency** scopes related tasks. Match the preview API and flags to the chosen JDK.

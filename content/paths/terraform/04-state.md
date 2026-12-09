@@ -92,7 +92,7 @@ Without state, Terraform would need to scan your entire cloud account and guess 
 Problems with local state:
 
 - **No collaboration** — only one person has the file
-- **No locking** — concurrent applies corrupt state
+- **Local locking only** — it protects operations using the same local state file. Separate copies can diverge.
 - **No encryption** — secrets stored in plaintext on disk
 - **No backup** — disk failure = lost state
 
@@ -101,23 +101,23 @@ Problems with local state:
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "company-terraform-state"
-    key            = "projects/my-app/prod/terraform.tfstate"
-    region         = "eu-central-1"
-    encrypt        = true
-    dynamodb_table = "terraform-locks"
+    bucket       = "company-terraform-state"
+    key          = "projects/my-app/prod/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
 ```mermaid
 flowchart LR
-    Dev1["Developer A"] --> Remote["Remote Backend<br>(S3 + DynamoDB)"]
+    Dev1["Developer A"] --> Remote["Remote Backend<br>(S3)"]
     Dev2["Developer B"] --> Remote
     CI["CI/CD Pipeline"] --> Remote
     
-    Remote --> Lock["State Locking<br>(DynamoDB)"]
-    Remote --> Encrypt["Encryption<br>(SSE-KMS)"]
+    Remote --> Lock["State Locking<br>(S3 lock file)"]
+    Remote --> Encrypt["Server-side encryption"]
     Remote --> Version["Versioning<br>(S3 versioning)"]
 ```
 
@@ -125,7 +125,7 @@ flowchart LR
 
 | Backend | Locking | Encryption | Best For |
 |---------|---------|-----------|----------|
-| **S3 + DynamoDB** | ✅ DynamoDB | ✅ SSE-KMS | AWS teams |
+| **S3** | Opt-in S3 lock file | SSE-S3 or SSE-KMS | AWS teams |
 | **Azure Blob** | ✅ Blob lease | ✅ SSE | Azure teams |
 | **GCS** | ✅ Built-in | ✅ Built-in | GCP teams |
 | **Terraform Cloud** | ✅ Built-in | ✅ Built-in | Multi-cloud, managed |
@@ -135,12 +135,16 @@ flowchart LR
 
 ## State Locking
 
-Prevents two people from applying simultaneously:
+Locking serializes operations against the same state when all clients use a common locking mechanism. Terraform 1.10 and later can use S3 native locking with `use_lockfile = true`. Grant `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on the specific `.tflock` object. The state object itself does not need `s3:DeleteObject` for the default workspace. Enable bucket versioning for recovery.
+
+For an existing DynamoDB-backed setup, use [the S3 backend migration guidance](https://developer.hashicorp.com/terraform/language/backend/s3). Configure both locking mechanisms during the transition for updated clients while older clients retain their original DynamoDB-only configuration. Remove the DynamoDB lock configuration after every writer has been upgraded and reinitialized. Treat changes to backend configuration as a coordinated rollout.
+
+The sequence below shows a lock in use:
 
 ```mermaid
 sequenceDiagram
     participant A as Developer A
-    participant Lock as DynamoDB Lock
+    participant Lock as S3 lock file
     participant State as S3 State
     
     A->>Lock: Acquire lock
@@ -174,7 +178,7 @@ flowchart TD
     D --> E{"What to do?"}
     E --> F["Apply: revert to t3.micro<br>(match config)"]
     E --> G["Update config to t3.large<br>then apply (accept drift)"]
-    E --> H["terraform refresh<br>(update state only)"]
+    E --> H["terraform apply -refresh-only<br>(update state only)"]
 ```
 
 ### Handling Drift
@@ -271,7 +275,7 @@ Benefits:
 ## Key Takeaways
 
 1. **State is the source of truth** — it maps config to real resources
-2. **Always use remote state** — S3 + DynamoDB for AWS teams
+2. **Always use remote state** — S3 with native lock files for AWS teams
 3. **Always enable locking** — prevents concurrent corruption
 4. **Always encrypt** — state contains secrets in plaintext
 5. **Never edit state manually** — use `terraform state` commands

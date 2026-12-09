@@ -268,11 +268,11 @@ Never store state locally in production. Use a remote backend:
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "my-terraform-state"
-    key            = "prod/terraform.tfstate"
-    region         = "eu-central-1"
-    encrypt        = true
-    dynamodb_table = "terraform-locks"  # state locking
+    bucket       = "my-terraform-state"
+    key          = "prod/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
@@ -283,7 +283,7 @@ Prevents concurrent modifications:
 
 ```mermaid
 flowchart TD
-    A["Developer A: terraform apply"] --> B["Acquire lock (DynamoDB)"]
+    A["Developer A: terraform apply"] --> B["Acquire S3 lock file"]
     B --> C["Apply changes"]
     C --> D["Release lock"]
     
@@ -305,7 +305,7 @@ Detection: `terraform plan` shows drift as changes to apply.
 
 ### Key Takeaway
 
-State is Terraform's source of truth. Protect it (encrypt, remote backend), lock it (DynamoDB), and never edit it manually. Drift detection is automatic — run `plan` regularly.
+State is Terraform's source of truth. Protect it (encrypt, remote backend), enable native backend locking, and never edit it manually. Drift detection is automatic — run `plan` regularly.
 
 ---
 

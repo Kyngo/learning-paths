@@ -38,7 +38,7 @@ flowchart TD
     
     IGW["Internet Gateway"] --> PubA
     IGW --> PubB
-    PubA --> NATGW["NAT Gateway"]
+    PubA --> NATGW["Zonal NAT Gateway"]
     NATGW --> PrivA
     NATGW --> PrivB
     Internet["Internet"] --> IGW
@@ -57,12 +57,14 @@ flowchart TD
 
 | Aspect | Public Subnet | Private Subnet |
 |--------|--------------|----------------|
-| Route to internet | Via Internet Gateway | Via NAT Gateway |
+| Route to internet | Via Internet Gateway | Via NAT Gateway when outbound internet access is needed |
 | Inbound from internet | Yes (if SG allows) | No |
 | Public IP | Auto-assigned or Elastic IP | None |
 | Contains | Load balancers, bastion hosts | App servers, databases |
 
 ---
+
+This design shows a public **zonal** NAT gateway. An AWS [regional NAT gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html) provides an outbound path across multiple AZs and has its own route table. It needs no public subnet.
 
 ## Route Tables
 

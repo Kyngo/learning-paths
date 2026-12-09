@@ -20,12 +20,12 @@ flowchart LR
     end
 ```
 
-**The GIL ensures only one thread executes Python bytecode at a time.**
+**With the GIL enabled, only one thread per interpreter executes Python bytecode at a time.** Optional [free-threaded CPython](https://docs.python.org/3/howto/free-threading-python.html) can execute Python threads on multiple cores. This build was introduced in 3.13 and is officially supported from 3.14. A native extension can re-enable the GIL, so check both your interpreter and your dependencies.
 
 | Task Type | Use | Why |
 |-----------|-----|-----|
 | I/O-bound (network, disk, DB) | `asyncio` or `threading` | GIL is released during I/O waits |
-| CPU-bound (math, parsing, ML) | `multiprocessing` | Separate processes, each with own GIL |
+| CPU-bound Python code | `multiprocessing` on GIL-enabled builds | Separate interpreters. On free-threaded builds, benchmark threads as an alternative. |
 | Mixed | `asyncio` + `ProcessPoolExecutor` | Async for I/O, processes for CPU |
 
 ---
@@ -119,7 +119,7 @@ def parallel_compute(tasks: list[int]) -> list[int]:
         results = list(executor.map(compute_heavy, tasks))
     return results
 
-# Each process has its own Python interpreter and GIL
+# Each process has its own Python interpreter
 # Data is serialized (pickled) between processes
 
 # Pool with imap for large datasets (lazy, ordered)
@@ -411,7 +411,7 @@ def parallel_process_directory(data_dir: str) -> list[dict]:
 
 ## Key Takeaways
 
-1. **GIL** means threads don't help for CPU-bound work — use multiprocessing
+1. **CPU-bound Python on a GIL-enabled build** benefits from multiprocessing. For free-threaded CPython, benchmark threads and verify dependency compatibility.
 2. **asyncio** is for I/O-bound concurrency — single thread, cooperative scheduling
 3. **ThreadPoolExecutor** is the simplest way to parallelize I/O operations
 4. **ProcessPoolExecutor** gives true parallelism for CPU-bound work

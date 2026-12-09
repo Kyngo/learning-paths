@@ -23,7 +23,7 @@ A heap gives you O(1) access to the min (or max) element and O(log n) insertion/
 
 ## Python's `heapq` Module
 
-Python only provides a **min-heap**. For max-heap, negate values.
+Python's `heapq` defaults to a min-heap. [Python 3.14 and later](https://docs.python.org/3.14/library/heapq.html#heapq.heapify_max) also provide native max-heap functions. To support older versions, negate numeric priorities.
 
 ```python
 import heapq
@@ -40,7 +40,12 @@ peek = heap[0]                   # 5 (next smallest)
 nums = [5, 2, 8, 1, 9]
 heapq.heapify(nums)  # nums is now a valid min-heap
 
-# Max-heap trick: negate values
+# Max-heap on Python 3.14+
+native_max_heap = []
+heapq.heappush_max(native_max_heap, 5)
+assert heapq.heappop_max(native_max_heap) == 5
+
+# Max-heap on earlier versions: negate numeric priorities
 max_heap = []
 heapq.heappush(max_heap, -5)
 largest = -heapq.heappop(max_heap)  # 5
@@ -365,7 +370,7 @@ def reorganize_string(s: str) -> str:
 1. **Top-K** → use a heap of size k (O(n log k) beats sorting's O(n log n))
 2. **Merge K sorted** → min-heap with one element per source (O(N log k))
 3. **Running median** → two heaps (max-heap for lower half, min-heap for upper)
-4. **Python only has min-heap** — negate values for max-heap behavior
+4. **Python 3.14+ has native max-heap operations**. Negate numeric priorities for compatibility with earlier versions.
 5. **heapq.heapreplace** is faster than pop + push (single sift operation)
 6. For **scheduling** problems, combine heap with a cooldown queue
 7. Know how to implement a heap from scratch — parent `(i-1)//2`, children `2i+1`, `2i+2`

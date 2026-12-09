@@ -155,9 +155,7 @@ The most important distribution in statistics. Properties:
 
 ### Central Limit Theorem (CLT)
 
-The average of many independent random variables tends toward a normal distribution, regardless of the underlying distribution, as the sample size grows.
-
-This is why the normal distribution appears everywhere — any measurement that is the sum of many small independent effects will be approximately normal.
+For independent, identically distributed observations with mean μ and finite, positive variance σ², the standardized sample mean √n(X̄ − μ)/σ converges in distribution to a standard normal as n increases. For large samples, this supports a normal approximation for X̄ with mean μ and standard deviation σ/√n. Heavy tails and dependence can change whether the approximation applies. [Central Limit Theorem](https://www.statlect.com/asymptotic-theory/central-limit-theorem)
 
 ---
 
@@ -175,7 +173,7 @@ E[X] = ∫ x f(x) dx              (continuous)
 **Properties:**
 - E[aX + b] = aE[X] + b (linearity)
 - E[X + Y] = E[X] + E[Y] (always, even if dependent)
-- E[XY] = E[X]E[Y] only if X and Y are independent
+- Independence implies E[XY] = E[X]E[Y] when the expectations exist. That equality means zero covariance and can also hold for dependent variables.
 
 **Application:** Expected cost of a retry strategy. If each retry has P(success) = p and cost c:
 
@@ -270,6 +268,6 @@ Where m = filter size (bits), n = elements, k = hash functions.
 - Probability quantifies uncertainty. P(complement) = 1 - P(event) is the most useful identity.
 - Bayes' theorem updates beliefs with evidence. The base rate (prior) matters enormously — rare conditions produce many false positives even with accurate tests.
 - The Poisson distribution models arrival rates (requests/sec, errors/day). The exponential distribution models time between arrivals.
-- The normal distribution appears everywhere because of the Central Limit Theorem — averages of independent variables converge to it.
+- The Central Limit Theorem gives a normal approximation for suitably standardized sample means when its assumptions hold.
 - The birthday paradox governs hash collision probability: expect collisions after ~√d random values in a d-size space.
 - Availability in series multiplies; in parallel it complements — this is the mathematical argument for redundancy.

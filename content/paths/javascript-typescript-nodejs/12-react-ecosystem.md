@@ -542,40 +542,32 @@ function SearchPage({ query }: { query: string }) {
 
 ---
 
-## Next.js Middleware
+## Next.js Proxy
 
-Middleware runs before a request is completed — use for auth, redirects, A/B testing, geolocation:
+In Next.js 16, [`proxy.ts` replaces the deprecated `middleware.ts` convention](https://nextjs.org/docs/app/guides/upgrading/version-16#middleware-to-proxy). Proxy runs in the Node.js runtime before matching requests reach their route and is useful for redirects, rewrites, and request headers. Check runtime compatibility before migrating older Edge middleware.
 
 ```typescript
-// middleware.ts (root of project)
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+// proxy.ts (at the project root, or within src alongside app)
+import { NextResponse, type NextRequest } from 'next/server'
 
-export function middleware(request: NextRequest) {
-  const token = request.cookies.get('session')
-
-  // Redirect unauthenticated users
-  if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/login', request.url))
-  }
-
-  // Add headers
-  const response = NextResponse.next()
-  response.headers.set('x-request-id', crypto.randomUUID())
-  return response
+export function proxy(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-request-id', crypto.randomUUID())
+  return NextResponse.next({ request: { headers: requestHeaders } })
 }
 
-// Only run on specific paths
 export const config = {
-  matcher: ['/dashboard/:path*', '/api/:path*']
+  matcher: ['/dashboard/:path*', '/api/:path*'],
 }
 ```
+
+For protected resources and mutations, [validate the session and authorisation on the server](https://nextjs.org/docs/app/guides/authentication), close to the data or action.
 
 ---
 
 ## Caching and Revalidation
 
-Next.js provides multiple caching layers:
+Next.js provides multiple caching layers. This section covers the model used when `cacheComponents` is off. For apps that enable it, use the [Cache Components guide](https://nextjs.org/docs/app/getting-started/caching).
 
 ```mermaid
 flowchart LR
@@ -589,9 +581,9 @@ flowchart LR
 
 | Strategy | How | Use Case |
 |----------|-----|----------|
-| Static | Default for Server Components | Content that rarely changes |
-| Time-based (ISR) | `revalidate: 60` | Content updated periodically |
-| On-demand | `revalidatePath()` / `revalidateTag()` | After mutations |
+| Build-time prerendering | Eligible routes render without request-time data. Use `cache: "force-cache"` to opt a fetch into the data cache. | Content that rarely changes |
+| Time-based revalidation | `next: { revalidate: 60 }` on a fetch | Content updated periodically |
+| On-demand | `revalidatePath()` or `revalidateTag(tag, "max")` | After mutations |
 | No cache | `cache: 'no-store'` | Real-time data |
 
 ```typescript
@@ -606,9 +598,11 @@ import { revalidateTag } from 'next/cache'
 
 export async function createPost(data: FormData) {
   await db.posts.create({ data })
-  revalidateTag('posts') // invalidate all fetches tagged 'posts'
+  revalidateTag('posts', 'max') // mark tagged data stale and refresh it in the background
 }
 ```
+
+For a Server Action that must show the writer their own update immediately, use `updateTag` for the relevant tag. See [Next.js 16 caching APIs](https://nextjs.org/docs/app/guides/upgrading/version-16#caching-apis).
 
 ### Opting Out of Caching
 
@@ -787,5 +781,5 @@ function CreateUser() {
 8. Suspense enables streaming SSR and progressive loading — wrap slow sections independently
 9. Error boundaries (class components or Next.js `error.tsx`) prevent one component's crash from taking down the whole page
 10. Concurrent features (`useTransition`, `useDeferredValue`) keep the UI responsive during expensive state updates
-11. Next.js middleware runs at the edge before rendering — use for auth, redirects, and request modification
+11. Next.js 16 Proxy runs in Node.js before matching routes and can redirect, rewrite, or adjust headers. Put authorisation checks close to protected data and mutations.
 12. Separate client state (Zustand) from server state (TanStack Query) — they have fundamentally different caching and sync needs

@@ -880,7 +880,7 @@ flowchart TD
 
 - **Server Components** (default): fetch data directly, no client bundle cost
 - **Client Components** (`'use client'`): only when you need interactivity or hooks
-- **Server Actions** (`'use server'`): call server functions from forms without API routes
+- **Server Actions** (`'use server'`): call server functions from forms without separate API routes. Validate authorisation inside protected actions.
 - **Rendering:** Static (SSG), Dynamic (SSR), ISR (revalidate), Streaming (Suspense)
 
 ### Key Takeaway

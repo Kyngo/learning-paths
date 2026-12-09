@@ -165,7 +165,7 @@ Optimised for timestamped data (metrics, IoT, financial data):
 
 ## Key Takeaways
 
-- Full-text search requires an inverted index (Elasticsearch/OpenSearch). SQL `LIKE` does not scale.
+- Start with the capabilities you need. PostgreSQL supports indexed full-text search with [GIN](https://www.postgresql.org/docs/current/textsearch-indexes.html) and indexed substring searches with [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html). Consider Elasticsearch or OpenSearch when you need independent scaling, richer search features, or a separate indexing pipeline.
 - Search engines are derived views, not sources of truth. Sync from the database.
 - OLTP (PostgreSQL) for transactions, OLAP (BigQuery/ClickHouse) for analytics. Different tools for different jobs.
 - Column-oriented storage makes analytical queries orders of magnitude faster than row-oriented.

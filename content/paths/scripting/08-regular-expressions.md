@@ -206,7 +206,7 @@ fi
 
 Lookaheads and lookbehinds (collectively "lookarounds") assert that a pattern exists ahead of or behind the current position **without consuming characters**. They are zero-width assertions — they check but do not include the match.
 
-Available in **PCRE only** (`grep -P`, Python `re`, JavaScript `RegExp`, Java `Pattern`).
+Supported by PCRE (for example, GNU `grep -P`), Python `re`, JavaScript `RegExp`, and Java `Pattern`. POSIX BRE and ERE do not provide lookarounds. The rules for lookbehind vary by engine.
 
 ### Syntax
 
@@ -319,18 +319,17 @@ pattern = re.compile(r'^(([a-z])+\.)+[A-Z]{2,}$')
 | Strategy | How |
 |----------|-----|
 | Avoid nested quantifiers | Flatten `(a+)+` to `a+` |
-| Use atomic groups | `(?>a+)` — no backtracking into group (PCRE/Java) |
-| Use possessive quantifiers | `a++` — same as atomic, shorthand (PCRE/Java) |
-| Set timeout | Python: use `regex` library with `timeout`; JS: built-in timeout (Node 20+) |
-| Use RE2 | Google's RE2 engine guarantees linear time (no backtracking) — used by Go, Rust |
+| Use atomic groups | `(?>a+)` — no backtracking into group (PCRE, Java, Python 3.11+) |
+| Use possessive quantifiers | `a++` — same as atomic, shorthand (PCRE, Java, Python 3.11+) |
+| Set a match deadline | Python’s third-party `regex` library accepts a `timeout` per match. JavaScript has no regular-expression timeout option. Where needed, isolate bounded matching work in a worker and terminate it on a deadline. |
+| Use an engine with bounded matching | RE2 and Go’s `regexp` provide linear-time matching in the input size. Rust’s `regex` crate uses its own implementation with a documented worst-case bound. |
 | Lint your patterns | Tools: `redos-checker`, `safe-regex`, `rxxr2` |
 | Avoid user-supplied regex | If you must accept them, use RE2 or sandbox with timeouts |
 
 ```python
-# SAFE — using atomic group equivalent via possessive quantifier
-# Python's re module doesn't support possessive, but the regex library does:
-import regex
-pattern = regex.compile(r'^([a-z]++\.)+[A-Z]{2,}$')
+# A possessive quantifier in the standard library, Python 3.11+.
+import re
+pattern = re.compile(r'^([a-z]++\.)+[A-Z]{2,}$')
 ```
 
 ### Testing for Vulnerable Patterns
@@ -448,10 +447,12 @@ if (dm.matches()) {
 | Named groups | `(?P<name>...)` | `(?<name>...)` | `(?<name>...)` |
 | Lookaheads | ✓ | ✓ | ✓ |
 | Lookbehinds | ✓ (fixed-width) | ✓ (variable since ES2018) | ✓ (fixed-width) |
-| Possessive quantifiers | `regex` library only | ✗ | ✓ |
-| Atomic groups | `regex` library only | ✗ | ✓ (via `(?>...)`) |
+| Possessive quantifiers | Python 3.11+ | ✗ | ✓ |
+| Atomic groups | Python 3.11+ | ✗ | ✓ (via `(?>...)`) |
 | Unicode support | ✓ (`re.UNICODE` default in Python 3) | ✓ (`/u` flag) | ✓ (`Pattern.UNICODE_CHARACTER_CLASS`) |
-| Timeout/safety | `regex` library `timeout` param | Node 20+ `--experimental-vm-modules` | Manual via `Thread.interrupt()` |
+| Match timeout | Third-party `regex` provides a timeout | No `RegExp` timeout | No `Pattern` timeout |
+
+See [Python’s regular expression reference](https://docs.python.org/3/library/re.html) and the [JavaScript RegExp reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp) for engine-specific syntax.
 
 ---
 

@@ -3,9 +3,9 @@ title: "Modern Java"
 weight: 13
 ---
 
-# Modern Java (17–21+)
+# Modern Java (17–25)
 
-Java has evolved dramatically since version 8. Records, sealed classes, pattern matching, virtual threads, and text blocks make modern Java significantly more concise and expressive than its predecessor. This section covers the features from Java 17 through 21+ that every Java developer should use.
+Java has evolved dramatically since version 8. Records, sealed classes, pattern matching, virtual threads, and text blocks make modern Java significantly more concise and expressive than its predecessor. This section covers durable additions in Java 17 and 21 and uses JDK 25 as the current LTS baseline. Java 25 finalises scoped values for sharing immutable context with callees and child threads. Structured concurrency remains a version-specific preview at this baseline. See the [JDK 25 release notes](https://www.oracle.com/java/technologies/javase/25-relnote-issues.html).
 
 ---
 

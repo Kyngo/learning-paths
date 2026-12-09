@@ -13,8 +13,10 @@ OpenAPI is a standard for describing REST APIs. It's a YAML or JSON document tha
 
 ### OpenAPI Document Structure
 
+This lesson uses OpenAPI 3.1 for compatibility with existing generators and validators. Check support across your toolchain if you adopt [OpenAPI 3.2](https://spec.openapis.org/oas/v3.2).
+
 ```yaml
-openapi: 3.1.0
+openapi: 3.1.2
 info:
   title: Orders API
   description: API for managing customer orders

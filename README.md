@@ -77,15 +77,16 @@ content/paths/
 
 ## Local Development
 
+Install Hugo 0.171.2 or newer and a Go toolchain that satisfies the version in [`go.mod`](go.mod). Hugo uses Go to fetch the Book theme.
+
 ```bash
-# Prerequisites: Hugo extended (v0.164.0+)
-brew install hugo
+brew install hugo go
 
 # Run dev server
 hugo server
 
-# Build
-hugo --gc --minify
+# Verify a production build
+hugo --gc --minify --panicOnWarning
 ```
 
 ## Recommended Order for Beginners
@@ -102,4 +103,4 @@ Programming Logic → JavaScript/TypeScript/Node.js → Frontend Development →
 
 ## Deployment
 
-Deployed automatically to GitHub Pages via GitHub Actions on push to `master`.
+GitHub Actions deploys the site to GitHub Pages on pushes to `master` or `main`. The [deployment workflow](.github/workflows/deploy.yml) pins the Hugo release and reads the Go version from `go.mod`.

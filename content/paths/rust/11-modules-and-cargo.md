@@ -132,11 +132,12 @@ cargo build --no-default-features  # nothing
 
 ## Workspaces
 
-Monorepo with multiple crates sharing dependencies and a single `Cargo.lock`:
+A workspace lets multiple crates share dependency declarations and one `Cargo.lock`. Set `resolver = "3"` explicitly in a virtual workspace root, which has no package edition of its own.
 
 ```toml
 # Root Cargo.toml
 [workspace]
+resolver = "3"
 members = [
     "crates/core",
     "crates/api",
@@ -152,6 +153,8 @@ tokio = { version = "1", features = ["full"] }
 # crates/api/Cargo.toml
 [package]
 name = "api"
+version = "0.1.0"
+edition = "2024"
 
 [dependencies]
 core = { path = "../core" }
@@ -302,7 +305,7 @@ cargo publish --dry-run      # verify without uploading
 [package]
 name = "my-crate"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 description = "A brief description"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/user/repo"

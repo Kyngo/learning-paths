@@ -328,9 +328,9 @@ Content-Type: application/json
 
 ## Error Format Standardisation
 
-Consistent error responses save hours of debugging. Use RFC 7807 (Problem Details for HTTP APIs) or a similar structured format:
+Consistent error responses save hours of debugging. Use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) (Problem Details for HTTP APIs) or a similar structured format:
 
-### RFC 7807 Format
+### RFC 9457 Format
 
 ```json
 {
@@ -413,6 +413,6 @@ Always use ISO 8601 with timezone:
 2. **Cursor pagination outperforms offset at scale** — use offset only when you need random page access
 3. **Partial responses save bandwidth** — let clients specify which fields they need
 4. **Bulk operations need per-item status** — one failed item shouldn't sink the whole batch
-5. **Standardise errors from day one** — RFC 7807 gives you a solid foundation
+5. **Standardise errors from day one** — RFC 9457 gives you a common format
 6. **Pick conventions and stick to them** — consistency matters more than which convention you choose
 7. **Always include a request_id** — you'll need it when debugging production issues at 3am

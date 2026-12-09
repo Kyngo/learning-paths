@@ -484,18 +484,20 @@ android {
 
 ### Version Catalogue (libs.versions.toml)
 
-Centralise dependency versions in a TOML catalogue:
+Centralise dependency versions in a TOML catalogue. This example uses [Android Gradle Plugin 9.3](https://developer.android.com/build/releases/agp-9-3-0-release-notes), Gradle 9.5, JDK 17 for Gradle, and the [Compose BOM](https://developer.android.com/develop/ui/compose/bom). AGP 9 enables [built-in Kotlin](https://developer.android.com/build/migrate-to-built-in-kotlin), so there is no separate `org.jetbrains.kotlin.android` plugin. Align the Compose and serialization plugins to the Kotlin version used by the build. The KSP version below uses KSP2. When choosing these libraries, check their Android API levels. Room 2.8 requires a minimum SDK of 23.
+
+The catalog keeps Navigation Compose 2 for the examples in this chapter. For a new Compose app, see the [Navigation 3 dependencies](https://developer.android.com/jetpack/androidx/releases/navigation3).
 
 ```toml
 [versions]
-kotlin = "2.0.20"
-compose-bom = "2024.09.00"
-hilt = "2.51.1"
-room = "2.6.1"
-retrofit = "2.11.0"
-navigation = "2.8.0"
-paging = "3.3.2"
-mockk = "1.13.12"
+kotlin = "2.4.20"
+compose-bom = "2026.12.00"
+hilt = "2.60.1"
+room = "2.8.5"
+retrofit = "3.0.0"
+navigation = "2.9.7"
+paging = "3.4.2"
+mockk = "1.14.13"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose-bom" }
@@ -508,15 +510,15 @@ room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
+paging-compose = { group = "androidx.paging", name = "paging-compose", version.ref = "paging" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 
 [plugins]
-android-application = { id = "com.android.application", version = "8.6.0" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version = "9.3.0" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-ksp = { id = "com.google.devtools.ksp", version = "2.0.20-1.0.25" }
+ksp = { id = "com.google.devtools.ksp", version = "2.3.15" }
 ```
 
 ## Key Takeaways

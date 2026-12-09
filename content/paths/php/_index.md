@@ -5,12 +5,13 @@ bookFlatSection: false
 bookCollapseSection: true
 ---
 
-PHP is a server-side scripting language that powers over 75% of websites with known server-side technology. Despite its chaotic early history, modern PHP (8.x) is a fast, type-safe, well-designed language with a mature ecosystem. It's the backbone of WordPress, Laravel, Symfony, and Drupal.
+PHP is a server-side scripting language that is widely used on sites whose server-side language can be identified. See [W3Techs PHP usage](https://w3techs.com/technologies/details/pl-php) for the current estimate. Despite its chaotic early history, modern PHP (8.x) is a fast, type-safe, well-designed language with a mature ecosystem. It's the backbone of WordPress, Laravel, Symfony, and Drupal.
 
 ## Prerequisites
 
 - Programming Logic (variables, control flow, functions, data structures)
 - Basic understanding of HTTP (how web requests work)
+- A PHP branch receiving active updates from the [official support table](https://www.php.net/supported-versions.php)
 
 ---
 
@@ -29,6 +30,7 @@ PHP is a server-side scripting language that powers over 75% of websites with kn
 11. [Modern PHP Patterns and Architecture]({{< relref "11-modern-patterns" >}})
 12. [Frameworks: Laravel and Symfony]({{< relref "12-frameworks" >}})
 13. [Performance, OpCache, and Deployment]({{< relref "13-performance-deployment" >}})
+14. [PHP Security]({{< relref "14-security" >}})
 
 ---
 
@@ -50,7 +52,7 @@ flowchart LR
 
 | Reason | Detail |
 |--------|--------|
-| **Market share** | 75%+ of web — WordPress alone is 40%+ of all sites |
+| **Adoption** | Used by several widely deployed CMS and web frameworks |
 | **Mature ecosystem** | Composer, Laravel, Symfony, PHPUnit, static analysis (PHPStan, Psalm) |
 | **Modern language features** | Enums, fibers, readonly properties, union/intersection types, match expressions |
 | **Fast** | PHP 8.x with JIT is competitive with other interpreted languages |

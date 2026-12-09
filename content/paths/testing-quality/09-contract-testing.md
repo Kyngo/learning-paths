@@ -46,26 +46,33 @@ The most popular contract testing framework. Supports HTTP and message-based int
 
 ### Consumer Side (Write the Contract)
 
+Use [Pact Python 4](https://docs.pact.io/implementation_guides/python/docs/consumer) with Python 3.11 or newer. Install it with `python -m pip install 'pact-python>=4,<5'`.
+
 ```python
-# Python example using pact-python
-from pact import Consumer, Provider
+import json
+from urllib.request import urlopen
 
-pact = Consumer('OrderService').has_pact_with(Provider('UserService'))
+from pact import Pact, match
 
-(pact
-    .given('a user with ID 1 exists')
-    .upon_receiving('a request for user 1')
-    .with_request('GET', '/users/1')
-    .will_respond_with(200, body={
-        'id': 1,
-        'name': Like('Alice'),         # type matching — any string
-        'email': Like('a@example.com'), # type matching
-    }))
+pact = Pact("OrderService", "UserService").with_specification("V4")
+(
+    pact.upon_receiving("a request for user 1")
+    .given("a user with ID 1 exists")
+    .with_request("GET", "/users/1")
+    .will_respond_with(200)
+    .with_body(
+        {"id": 1, "name": match.str("Alice"), "email": match.str("a@example.com")},
+        content_type="application/json",
+    )
+)
 
-with pact:
-    # Run your consumer code against the Pact mock server
-    user = user_client.get_user(1)
-    assert user.name == 'Alice'
+with pact.serve() as server:
+    # In a real consumer test, configure the application client with server.url.
+    with urlopen(f"{str(server.url).rstrip('/')}/users/1", timeout=5) as response:
+        user = json.load(response)
+    assert user["name"] == "Alice"
+
+pact.write_file("./pacts")
 ```
 
 This generates a **pact file** (JSON) that describes the interaction.
@@ -73,20 +80,20 @@ This generates a **pact file** (JSON) that describes the interaction.
 ### Provider Side (Verify the Contract)
 
 ```python
-# Provider verifies it can satisfy all consumer pacts
 from pact import Verifier
 
-verifier = Verifier(provider='UserService', provider_base_url='http://localhost:8080')
-
-verifier.verify_pacts(
-    './pacts/orderservice-userservice.json',
-    provider_states_setup_url='http://localhost:8080/_pact/setup'
+verifier = (
+    Verifier("UserService")
+    .add_transport(url="http://localhost:8080")
+    .add_source("./pacts/")
+    .state_handler("http://localhost:8080/_pact/setup", teardown=False, body=True)
 )
+verifier.verify()
 ```
 
 ### Provider States
 
-The provider needs to set up the right data for each test:
+Start the provider against a disposable test database before verification. The [provider state handler](https://docs.pact.io/implementation_guides/python/docs/provider#provider-states) prepares its data before each interaction. Mount the setup route only in the verification app.
 
 ```python
 # Provider state endpoint
@@ -95,8 +102,8 @@ def provider_states():
     state = request.json['state']
     if state == 'a user with ID 1 exists':
         db.create_user(id=1, name='Alice', email='alice@example.com')
-    elif state == 'no users exist':
-        db.clear_users()
+    else:
+        return {'error': f'Unknown provider state: {state}'}, 400
     return '', 200
 ```
 
@@ -141,19 +148,38 @@ pact-broker can-i-deploy --pacticipant UserService --version 1.2.3 --to producti
 Pact also supports asynchronous messaging (Kafka, SQS, RabbitMQ):
 
 ```python
-# Consumer expects a message with this shape
-(pact
+import json
+
+from pact import Pact, match
+
+orders = Pact("FulfilmentService", "OrderService").with_specification("V4")
+(
+    orders.upon_receiving("an order event", "Async")
     .given('an order is placed')
-    .expects_to_receive('an order event')
-    .with_content({
-        'orderId': Like(123),
-        'userId': Like(1),
-        'total': Like(99.99),
-        'status': Term('placed', regex=r'placed|confirmed|shipped')
-    }))
+    .with_body(
+        {
+            "orderId": match.int(123),
+            "userId": match.int(1),
+            "total": match.float(99.99),
+            "status": match.regex("placed", regex=r"^(placed|confirmed|shipped)$"),
+        },
+        content_type="application/json",
+    )
+)
+
+
+def handle_order_event(body, _metadata):
+    assert body is not None
+    order = json.loads(body)
+    assert order["orderId"] > 0
+    assert order["status"] in {"placed", "confirmed", "shipped"}
+
+
+orders.verify(handle_order_event, "Async")
+orders.write_file("./message-pacts")
 ```
 
-The provider verifies it can produce messages matching this contract.
+The consumer test exercises the message handler with a Pact-generated payload. The provider test verifies that its real producer can generate a message that satisfies the resulting contract. [Pact asynchronous message tests](https://pact-foundation.github.io/pact-python/blog/2024/07/26/asynchronous-message-support/)
 
 ---
 

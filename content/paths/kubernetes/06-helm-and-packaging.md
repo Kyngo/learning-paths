@@ -388,4 +388,4 @@ graph TD
 4. **Kustomize is built into kubectl** — it's simpler for environment overlays without a templating language.
 5. **Hooks** enable pre/post lifecycle actions (database migrations, cache warming) without external tooling.
 6. **OCI registries** are the modern way to store charts — treat them like container images.
-7. In practice, many teams use **Helm for third-party charts** (nginx-ingress, prometheus) and **Kustomize for in-house apps** — pick what fits your workflow.
+7. In practice, many teams use **Helm for third-party charts** (Envoy Gateway, Prometheus) and **Kustomize for in-house apps** — pick what fits your workflow.

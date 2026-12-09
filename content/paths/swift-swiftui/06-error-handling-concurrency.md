@@ -213,7 +213,7 @@ func loadDashboard() async throws -> Dashboard {
 Tasks are the unit of concurrency. They define a context for async work:
 
 ```swift
-// Unstructured task — runs independently
+// Unstructured task. It inherits the current actor context when present.
 Task {
     let data = try await fetchData()
     await MainActor.run {
@@ -221,7 +221,7 @@ Task {
     }
 }
 
-// Detached task — no inherited context
+// Detached task. It does not inherit the caller’s actor isolation.
 Task.detached(priority: .background) {
     await processLargeDataset()
 }
@@ -334,12 +334,18 @@ actor Cache {
 }
 ```
 
+### Swift 6 Language Mode and Isolation
+
+Swift 6 language mode enforces data-race safety checks. A project can use a Swift 6 compiler while still building a target in Swift 5 language mode, so check the mode in your target settings before comparing diagnostics.
+
+Swift 6.2 introduced [approachable concurrency settings](https://www.swift.org/blog/swift-6.2-released/), including an option for a `nonisolated async` function to stay on the caller's actor. The `@concurrent` attribute explicitly requests execution outside the caller's actor in that configuration. An `async` declaration allows suspension. Where the work runs depends on actor isolation and the target's settings.
+
 ## Sendable
 
 `Sendable` marks types safe to transfer across concurrency boundaries:
 
 ```swift
-// Value types are implicitly Sendable
+// Add explicit conformance when it is part of the type’s contract.
 struct Point: Sendable {
     var x: Double
     var y: Double
@@ -347,7 +353,7 @@ struct Point: Sendable {
 
 // Classes must explicitly conform and be carefully designed
 final class ImmutableConfig: Sendable {
-    let apiKey: String  // All stored properties must be immutable or Sendable
+    let apiKey: String  // Stored properties here are both immutable and Sendable.
     let timeout: TimeInterval
 
     init(apiKey: String, timeout: TimeInterval) {
@@ -364,8 +370,8 @@ func runInBackground(_ work: @Sendable () async -> Void) {
 
 | Type | Sendable? | Reason |
 |------|-----------|--------|
-| Structs with Sendable properties | ✅ Implicit | Value semantics = safe to copy |
-| Enums with Sendable associated values | ✅ Implicit | Same as structs |
+| Eligible structs with Sendable properties | Inferred or explicit | Inference depends on visibility and whether the public type is frozen |
+| Eligible enums with Sendable associated values | Inferred or explicit | The same visibility and resilience rules apply |
 | Actors | ✅ Always | Access is serialized |
 | `final class` with only `let` Sendable properties | ✅ Explicit | Immutable = safe |
 | Mutable class | ❌ | Shared mutable state = data race |

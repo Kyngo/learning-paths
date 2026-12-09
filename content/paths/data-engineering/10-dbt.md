@@ -149,7 +149,7 @@ models:
 
 ### Sources
 
-Declare raw tables so dbt can track lineage and test freshness.
+Declare raw tables so dbt can track lineage and check freshness. These examples use [source freshness configuration](https://docs.getdbt.com/reference/resource-configs/freshness) and [nested generic test arguments](https://docs.getdbt.com/reference/resource-properties/data-tests) as supported by dbt Core 1.10.5 and later.
 
 ```yaml
 # models/staging/_staging.yml
@@ -161,16 +161,19 @@ sources:
     schema: public
     tables:
       - name: raw_orders
-        loaded_at_field: _loaded_at
-        freshness:
-          warn_after: {count: 12, period: hour}
-          error_after: {count: 24, period: hour}
+        config:
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 24, period: hour}
       - name: raw_customers
 ```
 
 ```bash
-# Check source freshness
+# Check source freshness with dbt Core 1.x
 dbt source freshness
+
+# dbt v2 uses `dbt freshness` for sources and models.
 ```
 
 ### Seeds
@@ -203,17 +206,18 @@ models:
   - name: fct_orders
     columns:
       - name: order_id
-        tests:
+        data_tests:
           - unique
           - not_null
       - name: customer_id
-        tests:
+        data_tests:
           - not_null
           - relationships:
-              to: ref('dim_customers')
-              field: customer_id
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
       - name: amount
-        tests:
+        data_tests:
           - not_null
 ```
 
@@ -245,7 +249,7 @@ WHERE {{ column_name }} < 0
 # Usage in YAML
 columns:
   - name: amount
-    tests:
+    data_tests:
       - is_positive
 ```
 

@@ -173,6 +173,12 @@ Dashboard: Production Overview
 
 ---
 
+## Application Tracing
+
+Instrument new applications with OpenTelemetry or AWS Distro for OpenTelemetry and export traces to AWS X-Ray. The X-Ray SDKs and daemon entered security-only maintenance in February 2026. Use the [AWS migration guide](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html) for applications that still use them.
+
+[CloudWatch Omni](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-omni.html) is an OpenTelemetry-based observability workspace for applications and AI agents. It can use existing CloudWatch telemetry and accept OTLP data from instrumented workloads.
+
 ## CloudTrail
 
 Audit log of every API call made in your AWS account:

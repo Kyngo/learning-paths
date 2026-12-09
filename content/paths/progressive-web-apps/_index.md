@@ -26,7 +26,7 @@ This path takes you from the foundational concepts — what makes a web app "pro
 
 | # | Section | Topics |
 |---|---------|--------|
-| 1 | [PWA Fundamentals]({{< relref "01-pwa-fundamentals" >}}) | What makes a PWA, web app manifest, installability criteria, app shell architecture, Lighthouse audit, PWA vs native vs hybrid |
+| 1 | [PWA Fundamentals]({{< relref "01-pwa-fundamentals" >}}) | What makes a PWA, web app manifest, installability criteria, app shell architecture, browser install and offline testing, PWA vs native vs hybrid |
 | 2 | [Service Workers]({{< relref "02-service-workers" >}}) | Lifecycle (install, activate, fetch), registration, scope, update flow, debugging with DevTools, navigator.serviceWorker API |
 | 3 | [Caching Strategies]({{< relref "03-caching-strategies" >}}) | Cache-first, network-first, stale-while-revalidate, cache-only, network-only, runtime caching, cache versioning, Workbox library |
 | 4 | [Offline-First Architecture]({{< relref "04-offline-first" >}}) | Offline detection, IndexedDB for client-side storage, Background Sync API, conflict resolution, offline UX patterns |

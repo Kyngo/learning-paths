@@ -30,7 +30,7 @@ Before starting this path, you should be comfortable with:
 |---|---------|--------|
 | 1 | [Core Concepts]({{< relref "01-core-concepts" >}}) | Cluster architecture, pods, namespaces, labels and selectors |
 | 2 | [Workloads]({{< relref "02-workloads" >}}) | Deployments, StatefulSets, DaemonSets, Jobs, CronJobs |
-| 3 | [Networking]({{< relref "03-networking" >}}) | Services, Ingress, NetworkPolicies, DNS, service mesh |
+| 3 | [Networking]({{< relref "03-networking" >}}) | Services, Gateway API, Ingress, NetworkPolicies, DNS, service mesh |
 | 4 | [Storage]({{< relref "04-storage" >}}) | Volumes, PersistentVolumes, StorageClasses, ConfigMaps, Secrets |
 | 5 | [Configuration & Scaling]({{< relref "05-configuration" >}}) | Resource management, autoscaling, scheduling, affinity rules |
 | 6 | [Helm & Packaging]({{< relref "06-helm-and-packaging" >}}) | Helm charts, Kustomize, release management |

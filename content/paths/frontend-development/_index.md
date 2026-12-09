@@ -157,11 +157,9 @@ p.intro { color: blue; }
 
 ### The Cascade
 
-When specificity is equal, the cascade determines the winner:
+The [CSS cascade](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction) filters out declarations that do not apply, then considers origin, importance, and layers before comparing specificity. If specificity ties, the nearest matching `@scope` wins. A remaining tie goes to the last declaration in source order.
 
-1. **Origin & importance** — `!important` > author > user > browser defaults
-2. **Specificity** — higher wins
-3. **Source order** — later declaration wins
+Within normal declarations, author styles outrank user and browser defaults. Important declarations reverse that origin order. Animations outrank normal declarations, and running transitions can outrank important declarations.
 
 ### Key Takeaway
 

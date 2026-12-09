@@ -76,46 +76,43 @@ flowchart TB
 
 MCP uses **JSON-RPC 2.0** as its wire format. All messages are either requests (with an `id`), responses (matching the `id`), or notifications (no `id`, no response expected).
 
-### Connection Lifecycle
+### Request Lifecycle
+
+The [2026-07-28 specification](https://modelcontextprotocol.io/specification/2026-07-28) defines a stateless protocol. A request carries its version and relevant client capabilities in `_meta`. A client can call `server/discover` up front or handle an unsupported-version response and retry with a shared version. If an operation needs state across calls, use an explicit handle. An open stdio process or network connection does not identify a conversation.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
-    
-    Client->>Server: initialize (protocol version, capabilities)
-    Server->>Client: initialize response (server capabilities)
-    Client->>Server: initialized (notification)
-    
-    Note over Client,Server: Session active — client can now use server
-    
-    Client->>Server: tools/list
-    Server->>Client: [tool definitions]
-    
-    Client->>Server: tools/call (tool_name, arguments)
-    Server->>Client: result (content)
-    
-    Client->>Server: shutdown
+    opt Discover capabilities first
+        Client->>Server: server/discover
+        Server-->>Client: Supported versions and server capabilities
+    end
+    Client->>Server: tools/list with request metadata
+    Server-->>Client: Tool definitions
+    Client->>Server: tools/call with request metadata and arguments
+    Server-->>Client: Tool result
 ```
 
-### Capability Negotiation
-
-During initialization, both sides declare what they support:
+For example, a modern client can discover a server's tools with this JSON-RPC request. Over HTTP, send the matching `MCP-Protocol-Version` header and the routing headers required by the transport.
 
 ```json
 {
-  "method": "initialize",
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/list",
   "params": {
-    "protocolVersion": "2025-06-18",
-    "capabilities": {
-      "tools": {},
-      "resources": { "subscribe": true },
-      "prompts": {}
-    },
-    "clientInfo": { "name": "my-ide", "version": "1.0" }
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
   }
 }
 ```
+
+### Compatibility
+
+[Earlier revisions](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) use `initialize` and the `notifications/initialized` notification. SDKs may support both lifecycles, and their defaults can differ. The [TypeScript SDK version guide](https://ts.sdk.modelcontextprotocol.io/v2/protocol-versions) describes when to opt into modern discovery and when to keep the handshake for older hosts.
 
 ---
 
@@ -214,128 +211,80 @@ Client ← stdout ← Server process
 - **Pros:** Simple, fast, no network overhead
 - **Cons:** Must run locally, one client per server process
 
-### SSE (Server-Sent Events over HTTP)
+### Streamable HTTP
 
-The server exposes an HTTP endpoint; client connects via SSE for server→client messages and POST for client→server:
-
-```
-Client → POST /message → Server
-Client ← SSE stream ← Server
-```
-
-- **Best for:** Remote servers, shared services, cloud-hosted tools
-- **Pros:** Works over network, firewalls, load balancers
-- **Cons:** More complex setup, latency
-
-### Streamable HTTP (newer)
-
-A simplified HTTP transport that can optionally upgrade to SSE for streaming. Designed for stateless/short-lived interactions.
+Use [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports) for networked servers. The server can respond with JSON or stream events through SSE where supported. The older standalone HTTP+SSE transport used separate endpoints and remains relevant for older clients. Modern Streamable HTTP carries protocol routing headers and does not use protocol session IDs.
 
 ---
 
 ## Building an MCP Server
 
-### Example: A Weather Tool Server (TypeScript)
+### Local TypeScript Server
+
+Use the [TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/serving/stdio) with Node.js. Install dependencies with `npm install @modelcontextprotocol/server@2 'zod@^4.2.0'` in your project and save this example as `books.ts`.
 
 ```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
+import { McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import * as z from "zod/v4";
 
-const server = new McpServer({
-  name: "weather-server",
-  version: "1.0.0",
+serveStdio(() => {
+  const server = new McpServer({ name: "books", version: "1.0.0" });
+  server.registerTool(
+    "get_book",
+    {
+      description: "Find a book in a small local catalog",
+      inputSchema: z.object({ id: z.enum(["intro", "practice"]) }),
+    },
+    async ({ id }) => ({
+      content: [{ type: "text", text: id === "intro" ? "Introduction" : "Practice" }],
+    }),
+  );
+  return server;
 });
-
-// Register a tool
-server.tool(
-  "get_weather",
-  "Get current weather for a city",
-  {
-    city: z.string().describe("City name"),
-    units: z.enum(["celsius", "fahrenheit"]).default("celsius"),
-  },
-  async ({ city, units }) => {
-    const weather = await fetchWeather(city, units);
-    return {
-      content: [{
-        type: "text",
-        text: `${city}: ${weather.temp}°${units === "celsius" ? "C" : "F"}, ${weather.condition}`,
-      }],
-    };
-  }
-);
-
-// Start the server
-const transport = new StdioServerTransport();
-await server.connect(transport);
 ```
 
-### Example: Python Server
+A host can launch the server with `npx tsx books.ts`. Use [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) to list tools and call `get_book` with `{"id":"intro"}`. Confirm the Inspector version supports the protocol revision you want to test.
+
+### Local Python Server
+
+The [Python SDK v2](https://github.com/modelcontextprotocol/python-sdk) exposes `MCPServer` for registering typed tools. Use Python 3.11 or newer. Save this as `books.py`, then run `uv run --with 'mcp[cli]>=2,<3' mcp dev books.py` to inspect it locally.
 
 ```python
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
-from mcp.types import Tool, TextContent
+from typing import Literal
 
-server = Server("database-server")
+from mcp.server import MCPServer
 
-@server.list_tools()
-async def list_tools() -> list[Tool]:
-    return [
-        Tool(
-            name="query",
-            description="Run a read-only SQL query",
-            inputSchema={
-                "type": "object",
-                "properties": {
-                    "sql": {"type": "string", "description": "SQL query"}
-                },
-                "required": ["sql"]
-            }
-        )
-    ]
+mcp = MCPServer("books")
 
-@server.call_tool()
-async def call_tool(name: str, arguments: dict) -> list[TextContent]:
-    if name == "query":
-        result = await db.execute(arguments["sql"])
-        return [TextContent(type="text", text=str(result))]
 
-async def main():
-    async with stdio_server() as (read, write):
-        await server.run(read, write)
+@mcp.tool()
+def get_book(id: Literal["intro", "practice"]) -> str:
+    """Find a book in a small local catalog."""
+    return {"intro": "Introduction", "practice": "Practice"}[id]
 ```
 
 ---
 
 ## Client Configuration
 
-MCP clients are typically configured in the host application. Example configuration:
+Each host defines its own configuration schema. For example, a host with an `mcpServers` section can launch the TypeScript sample over stdio with a configuration like this.
 
 ```json
 {
   "mcpServers": {
-    "git": {
-      "command": "mcp-server-git",
-      "args": ["--repository", "/path/to/repo"]
-    },
-    "database": {
-      "command": "mcp-server-postgres",
-      "env": {
-        "DATABASE_URL": "postgresql://localhost/mydb"
-      }
-    },
-    "jira": {
-      "url": "https://mcp.example.com/jira",
-      "transport": "sse",
-      "headers": {
-        "Authorization": "Bearer ${JIRA_TOKEN}"
-      }
+    "books": {
+      "command": "npx",
+      "args": [
+        "tsx",
+        "/absolute/path/to/books.ts"
+      ]
     }
   }
 }
 ```
+
+For a remote deployment, follow your host's Streamable HTTP configuration and the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization). Keep credentials outside checked-in configuration.
 
 ---
 
@@ -374,8 +323,8 @@ MCP clients are typically configured in the host application. Example configurat
 
 1. **MCP standardizes tool integration** — write the integration once, use it in any MCP-compatible AI application
 2. **Three primitives:** Tools (model-invoked actions), Resources (app-controlled data), Prompts (user-invoked templates)
-3. **Transport-agnostic** — works over stdio (local) or HTTP/SSE (remote)
-4. **JSON-RPC 2.0** is the wire protocol — request/response with capability negotiation
+3. **Transports** include stdio for local execution and Streamable HTTP for remote servers.
+4. **JSON-RPC 2.0** carries requests. Modern revisions declare the version and relevant capabilities on each request.
 5. **Security requires care** — tool results are untrusted, credentials must be secured, human approval for dangerous actions
 6. **The ecosystem is growing rapidly** — hundreds of community MCP servers available for common services
 7. **Client + Server is the model** — your AI app (client) connects to many servers, each exposing specific capabilities

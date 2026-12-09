@@ -66,7 +66,7 @@ with mlflow.start_run(run_name="gbm-baseline"):
     mlflow.log_metric("f1_cv_std", cv_scores.std())
 
     # Log the model
-    mlflow.sklearn.log_model(model, "model")
+    model_info = mlflow.sklearn.log_model(model, name="model")
 
     print(f"F1: {f1:.4f}, Accuracy: {acc:.4f}")
 ```
@@ -82,15 +82,18 @@ mlflow ui --port 5000
 
 ### Model Registry
 
-The model registry manages model lifecycle stages: Staging → Production → Archived.
+The [MLflow model registry](https://mlflow.org/docs/latest/ml/model-registry/tutorial/) tracks model versions and aliases. The `champion` alias can point at the version approved for use. With MLflow 3 and a registry-capable tracking server, use the `model_info` from the preceding example.
 
 ```python
-# Register a model
-model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
-mlflow.register_model(model_uri, "churn-classifier")
+from mlflow import MlflowClient
 
-# Load a registered model by stage
-model = mlflow.sklearn.load_model("models:/churn-classifier/Production")
+model_name = "churn-classifier"
+version = mlflow.register_model(model_info.model_uri, model_name)
+
+# Assign the alias after this version passes the release checks.
+client = MlflowClient()
+client.set_registered_model_alias(model_name, "champion", version.version)
+model = mlflow.sklearn.load_model(f"models:/{model_name}@champion")
 ```
 
 ---
@@ -195,27 +198,29 @@ uvicorn serve_fastapi:app --host 0.0.0.0 --port 8080
 
 ### BentoML (ML-Specific)
 
+Store the trained model with `bentoml.sklearn.save_model("churn_model", model)`. In `service.py`, declare the model dependency at class scope using the [BentoML service API](https://github.com/bentoml/BentoML/blob/main/docs/source/build-with-bentoml/services.rst).
+
 ```python
 import bentoml
-
-# Save model
-saved_model = bentoml.sklearn.save_model("churn_model", model)
-
-# Create a service
-# service.py
-import bentoml
+import bentoml.sklearn
 import pandas as pd
-from bentoml.io import JSON
+from bentoml.models import BentoModel
 
-model_runner = bentoml.sklearn.get("churn_model:latest").to_runner()
-svc = bentoml.Service("churn_service", runners=[model_runner])
 
-@svc.api(input=JSON(), output=JSON())
-def predict(input_data: dict) -> dict:
-    df = pd.DataFrame([input_data])
-    result = model_runner.predict.run(df)
-    return {"prediction": int(result[0])}
+@bentoml.service
+class ChurnService:
+    model_ref = BentoModel("churn_model:latest")
+
+    def __init__(self):
+        self.model = bentoml.sklearn.load_model(self.model_ref)
+
+    @bentoml.api
+    def predict(self, input_data: dict[str, float]) -> dict[str, int]:
+        result = self.model.predict(pd.DataFrame([input_data]))
+        return {"prediction": int(result[0])}
 ```
+
+Run `bentoml serve service:ChurnService` locally. For a reproducible deployment, replace `latest` with the exact tag produced by `save_model`.
 
 ### Comparison
 
@@ -273,14 +278,20 @@ A model trained on historical data degrades when the real world changes. Monitor
 
 ### Detecting Drift with Evidently
 
-```python
-from evidently.report import Report
-from evidently.metric_preset import DataDriftPreset, TargetDriftPreset
+Use the [current Evidently `Dataset` and `Report` API](https://docs.evidentlyai.com/quickstart_ml). The report returns an evaluation snapshot that you can inspect or export.
 
-# Compare training data distributions with production data
-report = Report(metrics=[DataDriftPreset()])
-report.run(reference_data=train_df, current_data=production_df)
-report.save_html("drift_report.html")
+```python
+from pathlib import Path
+
+from evidently import Dataset, Report
+from evidently.presets import DataDriftPreset
+
+# Compare production features with the same columns from the training set.
+current = Dataset.from_pandas(production_df)
+reference = Dataset.from_pandas(train_df)
+report = Report([DataDriftPreset()])
+snapshot = report.run(current, reference)
+Path("drift_report.json").write_text(snapshot.json(), encoding="utf-8")
 ```
 
 ### Simple Drift Detection

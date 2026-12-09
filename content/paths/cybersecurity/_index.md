@@ -30,6 +30,7 @@ A comprehensive learning path covering cybersecurity from foundational concepts 
 | 10 | [Secure Software Development](#10-secure-software-development) | `10-secure-development.md` | SSDLC, SAST/DAST, supply chain, threat modeling |
 | 11 | [Compliance & Governance](#11-compliance--governance) | `11-compliance-governance.md` | ISO 27001, NIST, SOC 2, risk management |
 | 12 | [Offensive Security](#12-offensive-security) | `12-offensive-security.md` | Penetration testing, red team, bug bounty |
+| 13 | [OSINT]({{< relref "13-osint" >}}) | `13-osint.md` | Public-source research, source evaluation, and reporting |
 
 ---
 
@@ -226,22 +227,7 @@ Detection methods: signature-based (known patterns), anomaly-based (deviations f
 
 ## 4. Web Application Security
 
-Web apps are the most common attack surface. The OWASP Top 10 defines the most critical risks.
-
-### OWASP Top 10 (2021)
-
-| # | Risk | Description |
-|---|------|-------------|
-| A01 | Broken Access Control | Users act outside intended permissions |
-| A02 | Cryptographic Failures | Sensitive data exposed (weak crypto, plaintext) |
-| A03 | Injection | Untrusted data sent to interpreter (SQL, OS, LDAP) |
-| A04 | Insecure Design | Missing security controls in architecture |
-| A05 | Security Misconfiguration | Default configs, open cloud storage, verbose errors |
-| A06 | Vulnerable Components | Using libraries with known vulnerabilities |
-| A07 | Auth & Identification Failures | Broken authentication, session management |
-| A08 | Software & Data Integrity Failures | Untrusted updates, insecure CI/CD, deserialization |
-| A09 | Security Logging & Monitoring Failures | Insufficient logging, no alerting |
-| A10 | Server-Side Request Forgery (SSRF) | Server makes requests to unintended locations |
+The [OWASP Top 10:2025](https://top10.owasp.org/2025/) describes ten important risk categories for web applications. See [Web Application Security]({{< relref "04-web-application-security" >}}) for the full list and the controls that address each risk.
 
 ### SQL Injection
 
@@ -506,16 +492,9 @@ flowchart LR
     SIEM --> Hunt["Threat Hunting"]
 ```
 
-### Incident Response Lifecycle (NIST SP 800-61)
+### Incident Response Lifecycle (NIST SP 800-61 Rev. 3)
 
-| Phase | Activities |
-|-------|-----------|
-| 1. Preparation | Playbooks, tools, training, communication plans |
-| 2. Detection & Analysis | Alert triage, scope assessment, evidence collection |
-| 3. Containment | Isolate affected systems, prevent spread |
-| 4. Eradication | Remove threat, patch vulnerability |
-| 5. Recovery | Restore services, verify clean state |
-| 6. Post-Incident | Lessons learned, improve defenses |
+[NIST SP 800-61 Rev. 3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf) integrates incident response with the Cybersecurity Framework (CSF) 2.0. **Govern, Identify, and Protect** support readiness. **Detect, Respond, and Recover** cover incident response. Identify's **Improvement** category feeds lessons from exercises and incidents back into all six functions.
 
 ### Incident Severity
 

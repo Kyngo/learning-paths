@@ -3,6 +3,8 @@ title: "Java: Build Tools"
 weight: 10
 ---
 
+The examples use the [Spring Boot 4.1 line](https://docs.spring.io/spring-boot/4.1/system-requirements.html) and JDK 25. Generate a starter project with [Spring Initializr](https://start.spring.io/) to get a supported patch and the matching build wrapper. Use Maven 3.6.3+ or a Gradle 9.x release that supports Java 25.
+
 ## Maven vs Gradle
 
 | Feature | Maven | Gradle |
@@ -60,12 +62,12 @@ my-project/
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.0</version>
+        <version>4.1.3</version>
     </parent>
     
     <!-- Properties (version management) -->
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
     </properties>
     
@@ -73,7 +75,7 @@ my-project/
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
         
         <dependency>
@@ -84,7 +86,7 @@ my-project/
         
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -152,8 +154,7 @@ mvn dependency:tree -Dincludes=com.fasterxml.jackson
 ```kotlin
 plugins {
     java
-    id("org.springframework.boot") version "3.3.0"
-    id("io.spring.dependency-management") version "1.1.5"
+    id("org.springframework.boot") version "4.1.3"
 }
 
 group = "com.example"
@@ -161,7 +162,7 @@ version = "1.2.0"
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -170,10 +171,11 @@ repositories {
 }
 
 dependencies {
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.postgresql:postgresql")
     
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -242,6 +244,8 @@ my-platform/
 
 ## Dependency Management Best Practices
 
+The [Spring Cloud 2026.0 release train](https://spring.io/projects/spring-cloud/) targets Spring Boot 4.1.x. Match the release train to the Boot line in your project.
+
 ```xml
 <!-- BOM (Bill of Materials) — centralize versions -->
 <dependencyManagement>
@@ -249,7 +253,7 @@ my-platform/
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-dependencies</artifactId>
-            <version>2023.0.1</version>
+            <version>2026.0.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>

@@ -62,7 +62,7 @@ Every architecture decision has cost implications. The table below maps common d
 | Decision | Lower Cost | Higher Cost | Notes |
 |----------|-----------|-------------|-------|
 | Same-AZ deployment | Free data transfer | Reduced availability | Acceptable for dev, not for prod |
-| NAT Gateway vs NAT Instance | NAT Instance | NAT Gateway (~£30/mo + data) | NAT Gateway for reliability |
+| NAT Gateway vs NAT Instance | NAT Instance | NAT Gateway (hourly and data charges) | NAT Gateway for reliability |
 | Private Link vs public endpoint | Private Link (avoid egress) | Public (egress charges) | Private Link also improves security |
 | VPC endpoints | Free (gateway endpoints for S3/DynamoDB) | Paid (interface endpoints) | Always enable gateway endpoints |
 
@@ -77,9 +77,13 @@ Reserved capacity (Reserved Instances, Savings Plans, Committed Use Discounts) t
 | Model | Discount | Flexibility | Commitment |
 |-------|----------|------------|-----------|
 | On-demand | 0% | Full | None |
-| Savings Plan (AWS) / CUD (GCP) | 30–60% | Medium (any instance family/region) | 1 or 3 years |
+| Compute Savings Plans (AWS) | Varies by usage | Eligible EC2, Fargate, Lambda across Regions | 1 or 3 years |
+| Database Savings Plans (AWS) | Varies by service and usage | Eligible managed database and caching usage | 1 year |
+| Committed Use Discounts (Google Cloud) | Varies by product | Depends on the commitment | Consult product terms |
 | Reserved Instance (specific) | 40–72% | Low (specific type/region) | 1 or 3 years |
 | Spot/preemptible | 60–90% | High (but interruptible) | None |
+
+[AWS Savings Plans](https://aws.amazon.com/savingsplans/faqs/) include separate Compute, EC2 Instance, and Database plans. Database coverage depends on the service and usage type. Model commitments against past eligible usage and keep a variable portion uncommitted.
 
 ### Commitment Strategy
 

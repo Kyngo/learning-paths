@@ -9,22 +9,24 @@ Web applications are the most common attack surface. They're internet-facing, co
 
 ---
 
-## OWASP Top 10 (2021)
+## OWASP Top 10 (2025)
 
-The Open Web Application Security Project's definitive list of critical web risks:
+Use the [OWASP Top 10:2025](https://top10.owasp.org/2025/) to identify risk areas during design and review.
 
-| # | Category | Root Cause |
-|---|----------|-----------|
-| A01 | Broken Access Control | Missing or bypassed authorization checks |
-| A02 | Cryptographic Failures | Weak crypto, plaintext data, missing encryption |
-| A03 | Injection | Untrusted data interpreted as code/commands |
-| A04 | Insecure Design | Flawed architecture, missing threat model |
-| A05 | Security Misconfiguration | Default configs, unnecessary features enabled |
-| A06 | Vulnerable Components | Outdated libraries with known CVEs |
-| A07 | Identification & Auth Failures | Weak passwords, broken session management |
-| A08 | Software & Data Integrity Failures | Unsigned updates, insecure deserialization |
-| A09 | Logging & Monitoring Failures | Attacks go undetected |
-| A10 | Server-Side Request Forgery | Server makes requests to unintended targets |
+| # | Category | Example defensive control |
+|---|----------|---------------------------|
+| A01 | Broken Access Control | Enforce authorization on the server for every protected resource |
+| A02 | Security Misconfiguration | Review deployment defaults and disable unused features |
+| A03 | Software Supply Chain Failures | Track dependencies, verify their provenance, and protect the build pipeline |
+| A04 | Cryptographic Failures | Use reviewed cryptography and manage keys separately from protected data |
+| A05 | Injection | Bind query parameters and keep untrusted data separate from executable instructions |
+| A06 | Insecure Design | Model threats and define security requirements before implementation |
+| A07 | Authentication Failures | Protect credentials and invalidate sessions after account recovery |
+| A08 | Software or Data Integrity Failures | Verify signatures on updates and validate data at trust boundaries |
+| A09 | Security Logging and Alerting Failures | Log security events and test that actionable alerts reach responders |
+| A10 | Mishandling of Exceptional Conditions | Handle errors and partial failures without bypassing security checks |
+
+Server-side request forgery (SSRF) remains a risk and is covered under Broken Access Control in the 2025 edition.
 
 ---
 

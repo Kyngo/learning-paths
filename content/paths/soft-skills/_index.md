@@ -32,6 +32,11 @@ This learning path covers the interpersonal and self-management skills that sepa
 8. [Negotiation & Influence]({{< relref "08-negotiation-influence" >}})
 9. [Career Growth]({{< relref "09-career-growth" >}})
 10. [Emotional Intelligence]({{< relref "10-emotional-intelligence" >}})
+11. [Technical Writing]({{< relref "11-technical-writing" >}})
+12. [Feedback in Engineering Culture]({{< relref "12-feedback-in-engineering-culture" >}})
+13. [Meeting Design and Async Collaboration]({{< relref "13-meeting-design-and-async" >}})
+14. [Mentoring and Teaching]({{< relref "14-mentoring-and-teaching" >}})
+15. [Interviewing]({{< relref "15-interviewing" >}})
 
 ## How to Use This Path
 

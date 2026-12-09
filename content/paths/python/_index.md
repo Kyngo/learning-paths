@@ -604,7 +604,7 @@ flowchart TD
     Note["Only ONE thread executes Python bytecode at a time"]
 ```
 
-The GIL means **CPU-bound** Python threads don't run in parallel. But **I/O-bound** threads do benefit from threading because the GIL is released during I/O waits.
+With the GIL enabled in CPython, only one thread per interpreter executes Python bytecode at a time. Threads can still overlap I/O waits. [Free-threaded CPython](https://docs.python.org/3/howto/free-threading-python.html), available as an optional build starting in 3.13 and officially supported from 3.14, can run CPU-bound Python threads in parallel. Some native extensions can re-enable the GIL.
 
 ### Threading (I/O-bound)
 
@@ -674,7 +674,7 @@ flowchart LR
 
 ### Key Takeaway
 
-Python's concurrency story is shaped by the GIL. Use threading for I/O, multiprocessing for CPU, and asyncio when you need thousands of concurrent I/O operations without thread overhead.
+Use threads to overlap blocking I/O, processes to parallelise CPU-bound Python on a GIL-enabled build, and asyncio to coordinate concurrent work with async-compatible libraries. For free-threaded builds, benchmark threads and verify your dependencies support that mode.
 
 ---
 

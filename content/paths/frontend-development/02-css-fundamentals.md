@@ -25,14 +25,11 @@ flowchart TD
 
 When multiple rules target the same element, the cascade determines which wins:
 
-### Priority Order (highest to lowest)
+### Cascade Before Specificity
 
-1. `!important` declarations (avoid these)
-2. Inline styles (`style="..."`)
-3. ID selectors (`#header`)
-4. Class selectors (`.card`), attribute selectors (`[type="text"]`), pseudo-classes (`:hover`)
-5. Element selectors (`div`, `p`), pseudo-elements (`::before`)
-6. Universal selector (`*`)
+The browser compares specificity only among declarations that share the winning origin, importance, and layer. Important styles reverse the normal precedence of origins and layers. In an author stylesheet, normal unlayered rules outrank the normal rules in layers. For important rules, the earliest layer wins and unlayered important rules come last. Inline styles have their own precedence within the author origin.
+
+When the remaining declarations have equal specificity, scoping proximity comes next, followed by source order. See [the complete cascade order](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction).
 
 ### Specificity Calculation
 
@@ -67,13 +64,9 @@ flowchart LR
 ### The `!important` Escape Hatch
 
 ```css
-/* Overrides everything (except another !important with higher specificity) */
+/* An important declaration in the author origin. User and browser
+   important declarations can still take priority. */
 .button { color: red !important; }
-
-/* NEVER use !important except:
-   1. Utility classes in a design system
-   2. Overriding third-party CSS you can't modify
-*/
 ```
 
 ---

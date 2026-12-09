@@ -22,13 +22,13 @@ A PWA is not a framework or a specific technology. It is a set of characteristic
 | **Installable** | Users can add it to their home screen without an app store |
 | **Linkable** | Shareable via URL with zero installation friction |
 
-### The Three Technical Pillars
+### Installation and Offline Behaviour
 
-Every PWA rests on three technical requirements:
+The app in this path combines three web platform building blocks:
 
 1. **HTTPS** — the entire origin must be served over a secure connection (localhost is exempted for development).
 2. **A web app manifest** — a JSON file that describes the application to the browser.
-3. **A service worker** — a JavaScript file that acts as a programmable network proxy.
+3. **A service worker** — add one when you want to handle network requests or support offline use.
 
 ---
 
@@ -69,10 +69,10 @@ The manifest is a JSON file (conventionally `manifest.json` or `manifest.webmani
 
 | Field | Required | Purpose |
 |-------|----------|---------|
-| `name` | Yes | Full application name shown during install |
-| `short_name` | Recommended | Displayed on the home screen (max ~12 characters) |
+| `name` | One of `name` or `short_name` | Full application name shown during install |
+| `short_name` | One of `name` or `short_name` | Short label for space-constrained surfaces |
 | `start_url` | Yes | URL opened when the user launches the installed app |
-| `display` | Yes | `standalone`, `fullscreen`, `minimal-ui`, or `browser` |
+| `display` | Yes | Controls installed presentation. See the supported modes for Chrome install promotion below. |
 | `background_color` | Recommended | Splash screen background while the app loads |
 | `theme_color` | Recommended | Browser toolbar colour / OS status bar tint |
 | `icons` | Yes | Array of icon objects; at minimum 192×192 and 512×512 |
@@ -86,7 +86,7 @@ The manifest is a JSON file (conventionally `manifest.json` or `manifest.webmani
 fullscreen   → No browser UI at all. Entire screen.
 standalone   → Looks like a native app. No URL bar.
 minimal-ui   → Small navigation controls visible.
-browser      → Standard browser tab. Not installable.
+browser      → Standard browser tab. Does not qualify for Chrome install promotion.
 ```
 
 You can query the current display mode in CSS:
@@ -102,16 +102,17 @@ You can query the current display mode in CSS:
 
 ## Installability Criteria
 
-Browsers use a set of heuristics to decide whether a web app qualifies for the install prompt. Chrome's current criteria:
+Chrome distinguishes [install promotion](https://web.dev/articles/install-criteria) from the manual install options in its browser menu.
 
-1. The page is served over **HTTPS**.
-2. A valid **web app manifest** is present with `name` or `short_name`, `start_url`, `display` set to `standalone`/`fullscreen`/`minimal-ui`, and at least one icon ≥ 192×192.
-3. A **service worker** is registered with a `fetch` event handler.
-4. The user has engaged with the page (interacted at least once).
+1. Serve the app over **HTTPS** in production.
+2. Include a manifest with `name` or `short_name`, `start_url`, 192×192 and 512×512 icons, and a qualifying `display` mode such as `standalone`, `fullscreen`, `minimal-ui` or `window-controls-overlay`. Leave `prefer_related_applications` absent or set it to `false`.
+3. Chrome's promotion criteria also account for an existing installation, whether the user has clicked or tapped, and whether they have viewed the page for at least 30 seconds.
+
+Use a service worker to implement offline behaviour. Check your [target browsers’ install flows](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) on real devices.
 
 ### Controlling the Install Prompt
 
-Browsers fire a `beforeinstallprompt` event that you can intercept:
+Supporting browsers may fire `beforeinstallprompt` when the app qualifies. Start with the custom button hidden and expose it only after the event. Provide browser-menu instructions where a custom prompt is unavailable:
 
 ```javascript
 let deferredPrompt;
@@ -128,10 +129,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
 document.getElementById('install-btn').addEventListener('click', async () => {
   if (!deferredPrompt) return;
 
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
-  console.log(`User ${outcome === 'accepted' ? 'accepted' : 'dismissed'} install`);
+  const prompt = deferredPrompt;
   deferredPrompt = null;
+  document.getElementById('install-btn').style.display = 'none';
+  const { outcome } = await prompt.prompt();
+  console.log(`User ${outcome === 'accepted' ? 'accepted' : 'dismissed'} install`);
 });
 ```
 
@@ -208,25 +210,11 @@ self.addEventListener('fetch', (event) => {
 
 ---
 
-## Lighthouse PWA Audit
+## Browser Install and Offline Checks
 
-Google's Lighthouse tool audits PWA compliance. Run it from Chrome DevTools (Lighthouse panel) or the command line:
+Open Chrome DevTools → **Application** → **Manifest** to check manifest fields, icon previews, and reported installability issues. Install the app using the browser's install affordance, then launch it and verify its start URL and display mode. Switch offline and reload a previously visited route to verify the intended service-worker fallback. Repeat on the devices and browsers your app supports.
 
-```bash
-npx lighthouse https://example.com --only-categories=pwa --output=json
-```
-
-### Key Audit Checks
-
-| Audit | What It Verifies |
-|-------|-----------------|
-| Installable | Valid manifest, service worker with fetch handler, HTTPS |
-| Splash screen | `background_color`, `theme_color`, `name`, 512×512 icon |
-| Themed address bar | `theme_color` in manifest and `<meta name="theme-color">` |
-| Content sized correctly | Viewport meta tag present, content fits without horizontal scroll |
-| Redirects HTTP → HTTPS | All HTTP requests redirect to HTTPS |
-| Offline fallback | Service worker returns a 200 when offline |
-| Maskable icon | At least one icon with `"purpose": "maskable"` for adaptive display |
+[Lighthouse 12 removed its PWA category](https://github.com/GoogleChrome/lighthouse/releases/tag/v12.0.0). Use Lighthouse for performance, accessibility, and other supported audits.
 
 ### Maskable Icons
 
@@ -279,8 +267,8 @@ Use [maskable.app](https://maskable.app) to preview how your icon looks in diffe
 ## Key Takeaways
 
 - A PWA is defined by characteristics (reliable, fast, engaging), not by a specific framework or library — any web app can become progressive incrementally.
-- The three technical pillars are HTTPS, a web app manifest, and a service worker with a fetch event handler.
+- Use HTTPS and a web app manifest for install promotion. Add a service worker when the app needs offline behaviour.
 - The web app manifest controls how the installed app appears: its name, icon, splash screen, display mode, and theme colour.
 - App shell architecture separates the cacheable UI skeleton from dynamic content, enabling instant loads on repeat visits and offline access.
-- Lighthouse provides automated auditing of PWA compliance — run it early and often during development.
+- Test install, launch, and offline behaviour in the browsers you support. Use Lighthouse for performance and accessibility checks.
 - PWAs trade some native capabilities for zero-friction distribution, instant updates, and a single codebase — the right choice depends on your audience and required device APIs.

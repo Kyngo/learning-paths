@@ -129,7 +129,7 @@ stateDiagram-v2
 | FIFO/FCFS | First come, first served | Simple | Convoy effect |
 | Round Robin | Fixed time slices | Fair | Context switch overhead |
 | Priority | Highest priority first | Important tasks first | Starvation |
-| CFS (Linux) | Completely Fair Scheduler | Balanced | Complex |
+| EEVDF (modern Linux) | Fair scheduling with virtual deadlines | Balances fairness and responsiveness | Complex |
 
 ### Memory Management
 
@@ -315,7 +315,7 @@ flowchart TD
 
 ```dockerfile
 # Dockerfile
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --production

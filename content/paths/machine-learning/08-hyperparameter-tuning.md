@@ -175,10 +175,15 @@ plot_contour(study, params=["learning_rate", "max_depth"]).show()
 
 ## Early Stopping
 
-For iterative algorithms (gradient boosting, neural networks), early stopping monitors validation performance and halts training when it stops improving. This prevents overfitting without specifying the exact number of iterations.
+For iterative algorithms such as gradient boosting and neural networks, early stopping monitors validation performance and halts training when it stops improving. Set aside the test split until after tuning and early stopping.
 
 ```python
+from sklearn.model_selection import train_test_split
 from xgboost import XGBClassifier
+
+X_fit, X_val, y_fit, y_val = train_test_split(
+    X_train, y_train, test_size=0.2, stratify=y_train, random_state=42
+)
 
 xgb = XGBClassifier(
     n_estimators=1000,          # Set high — early stopping will find the right value
@@ -190,8 +195,8 @@ xgb = XGBClassifier(
 )
 
 xgb.fit(
-    X_train, y_train,
-    eval_set=[(X_test, y_test)],
+    X_fit, y_fit,
+    eval_set=[(X_val, y_val)],
     verbose=False
 )
 
@@ -213,8 +218,8 @@ lgbm = LGBMClassifier(
 )
 
 lgbm.fit(
-    X_train, y_train,
-    eval_set=[(X_test, y_test)],
+    X_fit, y_fit,
+    eval_set=[(X_val, y_val)],
     callbacks=[early_stopping(stopping_rounds=50)]
 )
 ```

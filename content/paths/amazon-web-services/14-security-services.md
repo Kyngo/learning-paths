@@ -80,14 +80,14 @@ Threat detection service — analyses CloudTrail, VPC Flow Logs, and DNS logs to
 
 ## AWS Security Hub
 
-Aggregates findings from GuardDuty, Inspector, Macie, Config, Firewall Manager, and third-party tools into a single dashboard.
+[AWS Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/) assesses security posture against controls and standards and aggregates findings from integrated sources. AWS Security Hub correlates signals from sources such as CSPM, GuardDuty, Inspector, and Macie into exposure findings, helps teams prioritise issues, and supports response workflows.
 
-### Compliance Standards
+### Security Hub CSPM Standards
 
 | Standard | What It Checks |
 |----------|---------------|
-| AWS Foundational Security Best Practices | 200+ checks across all services |
-| CIS AWS Foundations Benchmark | 50+ controls (IAM, logging, networking) |
+| AWS Foundational Security Best Practices | AWS security best practices for supported resources |
+| CIS AWS Foundations Benchmark | Controls vary by benchmark version |
 | PCI DSS | Payment card industry requirements |
 | NIST 800-53 | US government security controls |
 
@@ -149,7 +149,8 @@ Internet → CloudFront + WAF → ALB → Security Groups → ECS/EC2
                                     Secrets Manager (credentials)
                                     GuardDuty (threat detection)
                                     Config (compliance)
-                                    Security Hub (aggregation)
+                                    Security Hub CSPM (posture and standards)
+                                    Security Hub (exposure prioritisation)
                                     CloudTrail (audit log)
 ```
 
@@ -160,6 +161,6 @@ Internet → CloudFront + WAF → ALB → Security Groups → ECS/EC2
 - KMS for encryption key management. Use envelope encryption — never encrypt data with the master key directly.
 - WAF on CloudFront/ALB for L7 protection (OWASP rules, rate limiting, geo-blocking). Shield for DDoS.
 - GuardDuty for threat detection — enable it in every account, zero infrastructure.
-- Security Hub aggregates findings from all security services into one dashboard.
+- Security Hub CSPM evaluates posture and standards. Security Hub correlates findings into exposures for prioritisation.
 - Inspector for vulnerability scanning (EC2, ECR, Lambda). Macie for PII discovery in S3.
 - AWS Config for continuous compliance — detect and auto-remediate configuration drift.

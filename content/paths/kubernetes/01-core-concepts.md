@@ -80,7 +80,7 @@ graph TB
 | Component | Role |
 |-----------|------|
 | **kubelet** | Agent on each node. Ensures containers described in PodSpecs are running and healthy. |
-| **kube-proxy** | Maintains network rules on nodes. Implements Service abstraction (iptables/IPVS rules). |
+| **kube-proxy** | Maintains network rules on nodes. Implements the Service abstraction. Linux modes include iptables and nftables. IPVS is deprecated. |
 | **Container Runtime** | Runs containers. CRI-compatible: containerd, CRI-O. Docker is no longer directly supported. |
 
 ---

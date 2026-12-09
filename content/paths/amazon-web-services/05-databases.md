@@ -165,11 +165,11 @@ Table: Orders
 
 ## ElastiCache
 
-Managed in-memory data stores for microsecond latency:
+Managed in-memory data stores with per-engine features and support. See the [ElastiCache engine comparison](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html):
 
 | Engine | Use Case |
 |--------|----------|
-| **Redis** | Caching, sessions, leaderboards, pub/sub, queues |
+| **Valkey or Redis OSS** | Caching, sessions, leaderboards, pub/sub, queues |
 | **Memcached** | Simple caching, multi-threaded |
 
 ### Caching Pattern
@@ -200,7 +200,7 @@ sequenceDiagram
 | Complex queries, joins, transactions | RDS/Aurora | SQL, ACID compliance |
 | High-performance relational | Aurora | 5x MySQL performance |
 | Key-value at scale | DynamoDB | Infinite scale, ms latency |
-| Caching layer | ElastiCache Redis | Microsecond reads |
+| Caching layer | ElastiCache | In-memory reads |
 | Full-text search | OpenSearch | Elasticsearch-compatible |
 | Graph relationships | Neptune | Traversal queries |
 | Time-series data | Timestream | IoT, metrics, events |

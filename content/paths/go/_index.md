@@ -53,7 +53,9 @@ This path assumes you can already program in at least one language. It focuses o
 
 ## Go Version
 
-This path targets **Go 1.22+** (2024). Key version milestones:
+The exercises use **Go 1.27**. The `go` directive in a module declares its minimum Go version. Use the latest patch of a supported release line and check the [Go release history](https://go.dev/doc/devel/release) before installing.
+
+Key version milestones:
 
 | Version | Notable Additions |
 |---------|------------------|
@@ -63,3 +65,6 @@ This path targets **Go 1.22+** (2024). Key version milestones:
 | 1.18 | Generics, fuzzing |
 | 1.21 | log/slog, slices/maps packages |
 | 1.22 | Range over integers, enhanced routing |
+| 1.23 | Range over iterator functions |
+| 1.24 | Module tool dependencies, generic type aliases |
+| 1.27 | Toolchain and standard library updates |

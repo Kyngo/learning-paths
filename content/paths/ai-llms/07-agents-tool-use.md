@@ -84,7 +84,7 @@ import anthropic
 client = anthropic.Anthropic()
 
 response = client.messages.create(
-    model="claude-sonnet-4-20250514",
+    model="claude-sonnet-4-6",
     max_tokens=1024,
     tools=[
         {
@@ -527,40 +527,11 @@ MCP is an open standard for connecting AI agents to external tools and data sour
 | Tools | Functions the agent can invoke (like function calling) |
 | Resources | Data the agent can read (files, DB records, API responses) |
 | Prompts | Reusable prompt templates the server provides |
-| Sampling | Server can request LLM completions from the client |
+| Sampling | Older protocol revisions allow servers to request model completions from the client. The capability is deprecated in the 2026-07-28 revision. |
 
 ### MCP Server Example
 
-```typescript
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod";
-
-const server = new McpServer({ name: "database-server", version: "1.0.0" });
-
-// Expose a tool
-server.tool(
-  "query_database",
-  "Execute a read-only SQL query against the application database",
-  { query: z.string().describe("SQL SELECT query to execute") },
-  async ({ query }) => {
-    if (!query.trim().toLowerCase().startsWith("select")) {
-      return { content: [{ type: "text", text: "Error: Only SELECT queries allowed" }] };
-    }
-    const results = await db.query(query);
-    return { content: [{ type: "text", text: JSON.stringify(results, null, 2) }] };
-  }
-);
-
-// Expose a resource
-server.resource("schema://tables", "Database schema", async () => {
-  const schema = await db.query("SELECT table_name, column_name, data_type FROM information_schema.columns");
-  return { contents: [{ uri: "schema://tables", text: JSON.stringify(schema) }] };
-});
-
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
+The [Model Context Protocol lesson]({{< relref "15-mcp" >}}) builds a local tool using the current TypeScript SDK. For database lookups, expose an operation with a narrow, typed input such as a product ID. Bind that value as a query parameter and grant the tool only the database permissions required for the operation.
 
 ### Why MCP Matters
 

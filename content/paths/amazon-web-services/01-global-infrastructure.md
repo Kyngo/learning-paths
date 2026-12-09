@@ -5,15 +5,15 @@ weight: 1
 
 ## The Physical Layer
 
-AWS operates the world's largest cloud infrastructure — a global network of data centers organized into a hierarchy designed for high availability, low latency, and data sovereignty.
+AWS operates a global network of data centers organized for high availability, low latency, and data sovereignty. See [AWS Global Infrastructure](https://aws.amazon.com/about-aws/global-infrastructure/) for live Region, Availability Zone, and CloudFront location counts.
 
 ```mermaid
 flowchart TD
     Global["AWS Global Infrastructure"]
-    Global --> Regions["33 Regions<br>(geographic areas)"]
-    Global --> Edge["450+ Edge Locations<br>(CDN endpoints)"]
+    Global --> Regions["Regions<br>(geographic areas)"]
+    Global --> Edge["Edge Locations<br>(CDN endpoints)"]
     
-    Regions --> AZs["105+ Availability Zones<br>(isolated data centers)"]
+    Regions --> AZs["Availability Zones<br>(isolated data centers)"]
     Regions --> Local["Local Zones<br>(city extensions)"]
     Regions --> Wavelength["Wavelength Zones<br>(5G edge)"]
 ```
@@ -22,14 +22,14 @@ flowchart TD
 
 ## Regions
 
-A Region is a geographic area containing multiple isolated data centers. Each region is completely independent — a failure in one region doesn't affect others.
+A Region is a geographic area containing multiple isolated data centers. Regions provide separate failure domains. Applications and services can still share cross-Region dependencies that affect recovery.
 
 ### Region Naming
 
 | Region Code | Location | Common Use |
 |-------------|----------|-----------|
 | `us-east-1` | N. Virginia | Default for many services, largest |
-| `eu-central-1` | Frankfurt | European workloads, GDPR |
+| `eu-central-1` | Frankfurt | European workloads |
 | `eu-west-1` | Ireland | European workloads |
 | `ap-southeast-1` | Singapore | Asia-Pacific |
 | `us-west-2` | Oregon | US West Coast |
@@ -39,7 +39,7 @@ A Region is a geographic area containing multiple isolated data centers. Each re
 ```mermaid
 flowchart TD
     Start["Choose a Region"] --> Compliance{"Data residency<br>requirements?"}
-    Compliance -->|"Yes"| Restricted["Use required region<br>(e.g., EU for GDPR)"]
+    Compliance -->|"Yes"| Restricted["Use a Region that meets<br>applicable requirements"]
     Compliance -->|"No"| Latency{"Where are<br>your users?"}
     Latency --> Closest["Pick closest region"]
     Closest --> Services{"All services<br>available?"}
@@ -51,7 +51,7 @@ flowchart TD
 
 **Key factors:**
 
-1. **Compliance** — GDPR requires EU data residency; some industries require specific countries
+1. **Compliance** — Check sector and country rules as well as contractual commitments. EU GDPR Chapter V governs transfers of personal data to third countries and allows them under specified conditions.
 2. **Latency** — closer to users = faster response times
 3. **Service availability** — new services launch in us-east-1 first
 4. **Cost** — same service can cost 10-20% more in some regions
@@ -60,7 +60,7 @@ flowchart TD
 
 ## Availability Zones (AZs)
 
-Each region has 3-6 AZs. Each AZ is one or more physically separate data centers with independent power, cooling, and networking.
+AWS Regions contain at least three AZs. Each AZ is one or more physically separate data centers with independent power, cooling, and networking.
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ flowchart LR
 - **Physically isolated** — separate buildings, power grids, flood zones
 - **Connected** — high-bandwidth, low-latency private fiber between AZs
 - **Independent failure** — a power outage in AZ-a doesn't affect AZ-b
-- **Mapped differently per account** — your `eu-central-1a` might be a different physical AZ than another account's `eu-central-1a`
+- **Use AZ IDs across accounts** — some older Regions can map names differently for accounts created before November 2025. An ID such as `use1-az1` identifies the same physical zone across accounts. See [AWS AZ IDs](https://docs.aws.amazon.com/global-infrastructure/latest/regions/az-ids.html).
 
 ### Multi-AZ Architecture
 
@@ -111,7 +111,7 @@ If AZ-a fails: ALB routes all traffic to AZ-b, RDS fails over to standby.
 
 ## Edge Locations
 
-Edge locations are AWS's CDN (CloudFront) and DNS (Route 53) endpoints distributed globally — 450+ locations in 90+ cities.
+Edge locations are AWS's CDN (CloudFront) and DNS (Route 53) endpoints distributed globally.
 
 | Service | Uses Edge Locations For |
 |---------|------------------------|

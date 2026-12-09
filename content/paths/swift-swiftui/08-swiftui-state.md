@@ -327,7 +327,8 @@ graph TD
     A{What kind of data?} -->|Simple value, owned by this view| B["@State"]
     A -->|Reference from parent| C["@Binding"]
     A -->|Complex object, iOS 17+| D["@Observable + @State"]
-    A -->|Complex object, iOS 13+| E["@StateObject / @ObservedObject"]
+    A -->|Own an ObservableObject, iOS 14+| E["@StateObject"]
+    A -->|Observe a supplied object, iOS 13+| J["@ObservedObject"]
     A -->|Shared across hierarchy| F{iOS version?}
     F -->|iOS 17+| G["@Environment(Type.self)"]
     F -->|iOS 13+| H["@EnvironmentObject"]
@@ -338,8 +339,8 @@ graph TD
 |----------|------------|---------|
 | Simple local value | `@State` | `@State` |
 | Pass writable reference | `@Binding` | `@Binding` |
-| Create complex object | `@StateObject` | `@State` + `@Observable` |
-| Receive complex object | `@ObservedObject` | Plain property |
+| Create complex object | `@StateObject` (iOS 14+) | `@State` + `@Observable` |
+| Receive complex object | `@ObservedObject` (iOS 13+) | Plain property |
 | Inject into hierarchy | `@EnvironmentObject` | `@Environment(Type.self)` |
 | System environment values | `@Environment(\.key)` | `@Environment(\.key)` |
 

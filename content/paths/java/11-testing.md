@@ -3,11 +3,13 @@ title: "Java: Testing"
 weight: 11
 ---
 
-## JUnit 5 Architecture
+## JUnit Architecture
+
+[Jupiter](https://junit.org/) is the main testing model in JUnit 5 and 6. The examples use Jupiter. JUnit 6 requires Java 17 or later at runtime. Use the test dependencies managed by the Spring Boot 4.1 BOM for the Spring examples.
 
 ```mermaid
 graph TD
-    JP["JUnit Platform<br>(launcher, engine API)"] --> JJ["JUnit Jupiter<br>(JUnit 5 tests)"]
+    JP["JUnit Platform<br>(launcher, engine API)"] --> JJ["JUnit Jupiter<br>(tests and extensions)"]
     JP --> JV["JUnit Vintage<br>(JUnit 3/4 compat)"]
     JP --> TE["Third-party engines<br>(TestNG, etc.)"]
 ```
@@ -261,12 +263,19 @@ void auditLog_capturesCorrectDetails() {
 ## Integration Testing with Spring Boot
 
 ```java
+// Spring Boot 4.1. Include the Web MVC test starter and spring-boot-resttestclient,
+// plus the Testcontainers JUnit Jupiter and PostgreSQL modules.
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
 @Testcontainers
 class OrderControllerIntegrationTest {
     
     @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16")
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16")
         .withDatabaseName("testdb");
     
     @DynamicPropertySource
@@ -357,7 +366,7 @@ var inactiveUser = UserTestBuilder.aUser().inactive().build();
 
 ## Key Takeaways
 
-1. **JUnit 5** — use `@DisplayName` for readable test names, `@Nested` for grouping
+1. **JUnit Jupiter** — use `@DisplayName` for readable test names, `@Nested` for grouping
 2. **Parameterized tests** eliminate duplicate test methods — one test, many inputs
 3. **Mockito** for unit tests — mock dependencies, verify interactions
 4. **Testcontainers** for integration tests — real databases in Docker

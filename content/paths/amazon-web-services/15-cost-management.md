@@ -19,7 +19,7 @@ AWS bills can grow faster than your infrastructure if unmanaged. Cost optimisati
 | Storage | S3 GB-months, EBS GB-months, snapshots |
 | Data transfer | Outbound to internet, cross-AZ, cross-region |
 | Requests | S3 GET/PUT, API Gateway calls, SQS messages |
-| Provisioned capacity | RDS instances (running 24/7), NAT Gateways, Elasticsearch |
+| Provisioned capacity | RDS instances (running 24/7), NAT Gateways, OpenSearch Service |
 
 ### Common Cost Surprises
 
@@ -56,14 +56,15 @@ Alert 2: 100% threshold ($5,000) → email + SNS → Lambda auto-response
 Alert 3: Forecast exceeds budget → early warning
 ```
 
-### Cost and Usage Report (CUR)
+### Data Exports and Cost and Usage Report 2.0
 
-The most detailed billing data — line-item level, exported to S3. Use with Athena for custom analysis:
+Use [AWS Data Exports CUR 2.0](https://docs.aws.amazon.com/cur/latest/userguide/creating-cur.html) for detailed billing line items. Deliver the export to S3, register it in the Glue Data Catalog, and query it with Athena. For this example, substitute the name of the CUR 2.0 table and the dates you want to analyse:
 
 ```sql
 SELECT line_item_product_code, SUM(line_item_unblended_cost) as cost
-FROM cur_data
-WHERE month = '2024-01'
+FROM cur2_data
+WHERE line_item_usage_start_date >= TIMESTAMP '2026-11-01 00:00:00'
+  AND line_item_usage_start_date < TIMESTAMP '2026-12-01 00:00:00'
 GROUP BY line_item_product_code
 ORDER BY cost DESC
 LIMIT 10;
@@ -73,22 +74,18 @@ LIMIT 10;
 
 ## Pricing Models
 
-### On-Demand vs Reserved vs Savings Plans vs Spot
+### Pricing and commitment options
 
-| Model | Discount | Commitment | Best For |
-|-------|----------|-----------|----------|
-| On-Demand | 0% | None | Variable workloads, testing |
-| Reserved Instances | 30-72% | 1 or 3 year, specific instance type | Steady-state production |
-| Savings Plans | 30-72% | 1 or 3 year, $/hour commitment | Flexible (any instance family) |
-| Spot Instances | 60-90% | None (can be terminated with 2 min warning) | Batch processing, CI/CD, fault-tolerant |
+| Model | Commitment | Typical use |
+|-------|------------|-------------|
+| On-Demand | None | Variable usage and testing |
+| Reserved Instances | Eligible product configuration and term, often 1 or 3 years | Predictable usage matching the reservation terms |
+| Compute Savings Plans | Hourly usage commitment for 1 or 3 years | Eligible EC2, Fargate, and Lambda usage |
+| EC2 Instance Savings Plans | Hourly usage commitment for 1 or 3 years | EC2 within a selected instance family and Region |
+| Database Savings Plans | Hourly usage commitment for 1 year | Eligible database and caching usage, including some serverless and provisioned offerings |
+| EC2 Spot Instances | Interruptible capacity with no term commitment | Fault-tolerant workers, batch processing, and CI/CD |
 
-### Savings Plans vs Reserved Instances
-
-| | Savings Plans | Reserved Instances |
-|-|---------------|-------------------|
-| Flexibility | Any instance family, any region | Specific instance type and AZ |
-| Applies to | EC2, Fargate, Lambda | EC2 only (or RDS/ElastiCache separately) |
-| Recommendation | **Prefer for most cases** | Only if you need capacity reservation |
+Check [AWS Savings Plans eligibility](https://aws.amazon.com/savingsplans/faqs/) and compare actual rates for your services. Savings Plans are pricing discounts. Capacity reservation is a separate requirement that only certain reservation or capacity products address.
 
 ---
 
@@ -165,7 +162,7 @@ Inform → Optimise → Operate → Repeat
 ## Key Takeaways
 
 - Cost surprises come from NAT Gateway data fees, idle databases, old snapshots, and CloudWatch Logs retention.
-- Savings Plans offer 30-72% discounts with more flexibility than Reserved Instances. Prefer them for compute.
+- Compare Compute, EC2 Instance, and Database Savings Plans against eligible usage and reservation alternatives before committing.
 - Right-sizing is the highest-impact single action — most instances run at 10-20% utilisation.
 - Tags are mandatory for cost accountability. Untagged resources are invisible to cost analysis.
 - FinOps is a continuous loop: inform, optimise, operate. Set budgets and alerts from day one.

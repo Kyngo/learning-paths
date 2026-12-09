@@ -211,11 +211,13 @@ Events: HTTP request, queue message, file upload, schedule
 
 ### Limitations
 
+See the [AWS Lambda timeout](https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html) and [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html) documentation for the execution limits.
+
 | Concern | Challenge |
 |---------|-----------|
 | Cold start | 100ms-several seconds on first invocation |
-| Duration | Max 15 minutes (AWS Lambda) |
-| State | Must externalize to DB/cache/S3 |
+| Duration | A standard AWS Lambda invocation can run for up to 15 minutes. A durable execution can span up to one year across invocations. |
+| State | Standard invocations persist shared state in external storage. Lambda durable functions checkpoint workflow progress. |
 | Testing | Hard to replicate cloud environment locally |
 | Vendor lock-in | Tight coupling to provider's event model |
 

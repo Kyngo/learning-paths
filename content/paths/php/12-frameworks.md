@@ -169,7 +169,7 @@ class User
 }
 ```
 
-**Key difference from Eloquent:** Doctrine entities are plain PHP objects — no base class needed. The ORM maps them to tables via attributes/annotations.
+**Key difference from Eloquent:** Doctrine entities are plain PHP objects — no base class needed. Doctrine ORM 3 maps them to tables using [PHP attributes or XML](https://www.doctrine-project.org/projects/doctrine-orm/en/stable/reference/basic-mapping.html). Docblock annotations belong to the older ORM 2 mapping driver.
 
 ---
 

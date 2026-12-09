@@ -14,7 +14,7 @@ opcache.memory_consumption=256
 opcache.interned_strings_buffer=16
 opcache.max_accelerated_files=20000
 opcache.validate_timestamps=0        ; Don't check file modification times in production
-opcache.save_comments=1              ; Required for annotations/attributes
+opcache.save_comments=1              ; Retain docblocks for legacy annotation readers
 opcache.jit_buffer_size=100M         ; JIT compilation (PHP 8.0+)
 opcache.jit=1255                     ; Enable JIT (tracing mode)
 ```
@@ -33,7 +33,7 @@ flowchart LR
     D --> E["Native<br/>Execution"]
 ```
 
-JIT benefits mathematical/CPU-bound code significantly. For typical web apps (I/O-bound), the improvement is modest (5–15%).
+JIT can help CPU-bound code. Measure production-like workloads before enabling it, especially for I/O-bound web apps. PHP 8.4 changed the [default JIT mode](https://www.php.net/manual/en/opcache.configuration.php#ini.opcache.jit) to `disable`.
 
 ---
 

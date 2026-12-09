@@ -44,8 +44,8 @@ A Virtual Private Cloud (VPC / VNet) is your isolated network within the provide
 
 | Subnet Type | Internet Access | Use Case |
 |------------|----------------|----------|
-| **Public** | Inbound + outbound via Internet Gateway | Load balancers, bastion hosts, NAT gateways |
-| **Private** | Outbound only via NAT Gateway | Application servers, containers, Lambda in VPC |
+| **Public** | Inbound + outbound via Internet Gateway | Internet-facing load balancers, bastion hosts, zonal public NAT gateways |
+| **Private** | Outbound internet via NAT when needed | Application servers, containers, Lambda in VPC |
 | **Isolated** | No internet access | Databases, internal services, sensitive workloads |
 
 ### CIDR Planning
@@ -72,10 +72,12 @@ CIDR planning is the most common source of regret in cloud networking. Once allo
 | Virtual network | VPC | VNet | VPC |
 | Subnet scope | Per-AZ | Per-region (span AZs) | Per-region (span zones) |
 | Route table | Per-subnet | Per-subnet | Per-VPC (or custom) |
-| NAT | NAT Gateway (per-AZ) | NAT Gateway | Cloud NAT |
+| NAT | Zonal or regional NAT Gateway | NAT Gateway | Cloud NAT |
 | Internet gateway | IGW (per-VPC) | Implicit for public IPs | Implicit for external IPs |
 
 ---
+
+An AWS [regional NAT gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html) uses a single gateway ID across participating AZs and its own route table. The zonal design uses a public zonal gateway in each AZ that needs resilient outbound internet access.
 
 ## Hub-and-Spoke Topology
 

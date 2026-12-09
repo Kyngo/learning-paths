@@ -1,0 +1,20 @@
+:root[data-theme="dark"] {
+  --body-background: #0d1117;
+  --body-background-tint: none;
+  --body-font-color: #c9d1d9;
+
+  --color-link: #58a6ff;
+  --color-visited-link: #bc8cff;
+  --icon-filter: brightness(0) invert(1);
+
+  --gray-100: #161b22;
+  --gray-200: #21262d;
+  --gray-500: #8b949e;
+
+  --color-accent-default: #58a6ff;
+  --color-accent-note: #58a6ff;
+  --color-accent-tip: #3fb950;
+  --color-accent-important: #bc8cff;
+  --color-accent-warning: #d29922;
+  --color-accent-caution: #f85149;
+}

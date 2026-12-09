@@ -123,7 +123,7 @@ Many agent systems use configuration files that define behavior per-project or p
 ```yaml
 # Example: agent steering configuration
 role: backend-engineer
-model: claude-sonnet-4-20250514
+model: claude-sonnet-4-6
 temperature: 0.3
 
 rules:

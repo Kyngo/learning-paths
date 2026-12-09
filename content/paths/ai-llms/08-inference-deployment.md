@@ -252,7 +252,9 @@ $ vllm serve meta-llama/Llama-3.1-70B-Instruct \
     --port 8000
 ```
 
-### Text Generation Inference (TGI)
+### Text Generation Inference (TGI, maintenance mode)
+
+[Hugging Face TGI](https://huggingface.co/docs/text-generation-inference/index) is in maintenance mode. Use the example for an existing TGI deployment. Evaluate a maintained engine such as vLLM or SGLang for a new deployment.
 
 HuggingFace's production serving solution:
 
@@ -305,7 +307,7 @@ $ ./llama-server \
 | Framework | Strengths | Best For | GPU Required |
 |-----------|-----------|----------|--------------|
 | vLLM | Highest throughput, PagedAttention | Production serving at scale | Yes |
-| TGI | HuggingFace ecosystem, easy Docker | Production with HF models | Yes |
+| TGI | Hugging Face model serving, maintenance mode | Existing TGI deployments | Yes |
 | Ollama | Simplest setup, model management | Local dev, prototyping | Optional |
 | llama.cpp | CPU support, GGUF format, minimal deps | Edge, CPU-only, Apple Silicon | Optional |
 | SGLang | Structured generation, RadixAttention | Constrained output, high throughput | Yes |
@@ -399,26 +401,20 @@ Key properties:
 
 | Provider | Models | Strengths | Pricing Model |
 |----------|--------|-----------|---------------|
-| OpenAI | GPT-4o, o1, o3 | Best overall quality, ecosystem | Per token (input/output) |
-| Anthropic | Claude 4, Sonnet, Haiku | Long context, safety, coding | Per token |
-| Google | Gemini 2.5 Pro/Flash | Multimodal, long context (2M) | Per token |
+| OpenAI | GPT and reasoning model families | Text, multimodality and hosted tools | Model and feature dependent |
+| Anthropic | Claude Sonnet, Opus and Haiku families | Text, coding and tool use | Model and feature dependent |
+| Google | Gemini Pro and Flash families | Multimodality and long context | Model and feature dependent |
 | Mistral | Mistral Large, Codestral | European, open-weight options | Per token |
 | Groq | Llama, Mixtral | Fastest inference (custom hardware) | Per token |
 | Together AI | Open-source models | Wide model selection, fine-tuning | Per token |
 | Fireworks AI | Open-source models | Fast, function calling | Per token |
 | AWS Bedrock | Multiple providers | Enterprise, VPC, compliance | Per token |
 
-### Cost Comparison (approximate, per 1M tokens, as of 2025)
+### Comparing API Costs
 
-| Model | Input Cost | Output Cost | Context |
-|-------|-----------|-------------|---------|
-| GPT-4o | $2.50 | $10.00 | 128K |
-| GPT-4o-mini | $0.15 | $0.60 | 128K |
-| Claude Sonnet 4 | $3.00 | $15.00 | 200K |
-| Claude Haiku 3.5 | $0.80 | $4.00 | 200K |
-| Gemini 2.5 Flash | $0.15 | $0.60 | 1M |
-| Llama 3.1 70B (Together) | $0.88 | $0.88 | 128K |
-| Llama 3.1 8B (Together) | $0.18 | $0.18 | 128K |
+Compare your workload's input, cached input, output, and tool charges. For example, an illustrative rate of $2 per million input tokens and $8 per million output tokens makes a request with 1,000 input and 250 output tokens cost $0.004 before any additional fees.
+
+Check [OpenAI pricing](https://openai.com/api/pricing/), [Anthropic pricing](https://docs.anthropic.com/en/docs/about-claude/pricing), or [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) for your exact model, API, and billing mode.
 
 ### Self-Hosting Economics
 
@@ -931,7 +927,7 @@ class ModelRouter:
         self.classifier = load_classifier()  # Small fine-tuned model or rules
         self.models = {
             Complexity.SIMPLE: "gpt-4o-mini",
-            Complexity.MEDIUM: "claude-3-5-haiku-latest",
+            Complexity.MEDIUM: "claude-haiku-4-5-20251001",
             Complexity.COMPLEX: "gpt-4o",
         }
 
@@ -971,25 +967,27 @@ async def cascade_generate(query: str, threshold: float = 0.85) -> str:
         return response.text
 
     # Level 3: Most capable (always accept)
-    response = await call_model("claude-sonnet-4", query)
+    response = await call_model("claude-sonnet-4-6", query)
     return response.text
 ```
 
 ```text
-Cascade economics (1000 requests):
-  Without cascade: 1000 × $0.003 (GPT-4o) = $3.00
-  With cascade:    700 × $0.00015 (mini) + 200 × $0.003 (4o) + 100 × $0.003 (sonnet)
-                 = $0.105 + $0.60 + $0.30 = $1.005 (66% savings)
+Illustrative cascade costs for 1,000 requests:
+  No cascade: 1,000 × $0.003 = $3.00
+  Small model runs for all: 1,000 × $0.00015 = $0.15
+  General model runs after 300 escalations: 300 × $0.001 = $0.30
+  Top-tier model runs after 100 further escalations: 100 × $0.003 = $0.30
+  Cascade total: $0.75 (75% savings at these rates and escalation counts)
 ```
 
 ### Specialized Models per Task
 
 | Task | Recommended Model | Why |
 |------|-------------------|-----|
-| Code generation | Claude Sonnet 4, Codestral | Trained on code, tool use |
+| Code generation | A coding-capable model | Evaluate with tests and review feedback |
 | Classification | Fine-tuned small model (8B) | Fast, cheap, high accuracy |
 | Summarization | GPT-4o-mini, Gemini Flash | Good enough, low cost |
-| Complex reasoning | o3, Claude Sonnet 4 | Chain-of-thought capability |
+| Complex reasoning | A reasoning-oriented model | Test against multi-step tasks and verify the outputs |
 | Embedding/search | text-embedding-3-small | Purpose-built, fast |
 | Translation | Dedicated NMT or GPT-4o-mini | Specialized beats general |
 | Vision/multimodal | GPT-4o, Gemini 2.5 Pro | Native multimodal |
@@ -1004,7 +1002,7 @@ class ModelABTest:
     def __init__(self, experiments: list[dict]):
         self.experiments = experiments
         # Example: [{"model": "gpt-4o", "weight": 0.5},
-        #           {"model": "claude-sonnet-4", "weight": 0.5}]
+        #           {"model": "claude-sonnet-4-6", "weight": 0.5}]
 
     def select_model(self, user_id: str, experiment_id: str) -> str:
         """Deterministic assignment based on user_id for consistency."""

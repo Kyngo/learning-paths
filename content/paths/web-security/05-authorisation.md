@@ -7,7 +7,7 @@ weight: 5
 
 Authentication proves **who you are**. Authorisation determines **what you can do**. A system can have perfect authentication and still be completely broken if authorisation is missing or bypassable.
 
-Broken access control was the #1 risk in the OWASP Top 10 (2021), overtaking injection for the first time.
+Broken access control remains the highest-ranked risk in the [OWASP Top 10:2025](https://top10.owasp.org/2025/).
 
 ---
 

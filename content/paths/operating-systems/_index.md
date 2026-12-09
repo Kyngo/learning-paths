@@ -15,7 +15,7 @@ This learning path covers OS internals from processes and scheduling through mem
 | Section | Topic | Key Concepts |
 |---------|-------|--------------|
 | 01 | Processes & Threads | Process model, states, PCB, context switching, thread models |
-| 02 | CPU Scheduling | FCFS, SJF, Round Robin, multilevel queues, Linux CFS |
+| 02 | CPU Scheduling | FCFS, SJF, Round Robin, multilevel queues, Linux CFS and EEVDF |
 | 03 | Memory Management | Paging, TLB, page faults, replacement algorithms, thrashing |
 | 04 | Virtual Memory | Multi-level page tables, swap, COW, NUMA, huge pages |
 | 05 | File Systems | Inodes, journaling, ext4/XFS/Btrfs, VFS, FUSE |

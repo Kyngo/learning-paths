@@ -116,17 +116,24 @@ flowchart TD
 
 ## Incident Response Lifecycle
 
-### NIST SP 800-61 Framework
+### NIST SP 800-61 Rev. 3 and CSF 2.0
+
+[NIST SP 800-61 Rev. 3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf) integrates incident response into the six functions of the [Cybersecurity Framework (CSF) 2.0](https://www.nist.gov/cyberframework). Govern, Identify, and Protect support readiness. Detect, Respond, and Recover cover the incident lifecycle. Identify's Improvement category applies lessons from incidents, exercises, and evaluations across all six functions.
 
 ```mermaid
 flowchart LR
-    Prep["1: Preparation"] --> Detect["2: Detection<br/>& Analysis"]
-    Detect --> Contain["3: Containment<br/>Eradication<br/>Recovery"]
-    Contain --> Post["4: Post-Incident<br/>Activity"]
-    Post --> Prep
+    Readiness["Govern · Identify · Protect"] --> Detect["Detect"]
+    Detect --> Respond["Respond"]
+    Respond --> Recover["Recover"]
+    Detect --> Improve["Identify · Improvement"]
+    Respond --> Improve
+    Recover --> Improve
+    Improve --> Readiness
 ```
 
-### Phase 1: Preparation
+The activities below retain familiar terminology from the historical Rev. 2 workflow. Use them as playbook activities that can overlap and recur as responders learn more about an incident.
+
+### Prepare through Govern, Identify, and Protect
 
 | Activity | Purpose |
 |----------|---------|
@@ -137,7 +144,7 @@ flowchart LR
 | Training and exercises | Tabletop exercises, red team drills |
 | Legal/compliance contacts | Know who to call for breach notification |
 
-### Phase 2: Detection & Analysis
+### Detect and analyse an incident
 
 | Activity | Purpose |
 |----------|---------|
@@ -147,7 +154,7 @@ flowchart LR
 | Timeline construction | What happened, in what order |
 | Classification | Type and severity of incident |
 
-### Phase 3: Containment, Eradication, Recovery
+### Respond and recover
 
 | Step | Actions |
 |------|---------|
@@ -157,7 +164,7 @@ flowchart LR
 | Recovery | Restore from clean backups, rebuild systems |
 | Validation | Verify threat is eliminated, monitor for recurrence |
 
-### Phase 4: Post-Incident
+### Improve during and after response
 
 | Activity | Output |
 |----------|--------|

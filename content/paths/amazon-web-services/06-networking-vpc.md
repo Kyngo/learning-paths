@@ -99,9 +99,7 @@ flowchart LR
     Internet -.->|"❌ Cannot initiate<br>inbound connection"| Private
 ```
 
-- Deployed per AZ (for HA, one per AZ)
-- Managed by AWS (no patching)
-- Costs: hourly + per GB processed
+The diagram shows a **public zonal NAT gateway** in a public subnet. For multi-AZ availability with zonal gateways, route each private subnet to a gateway in its own AZ. A [regional NAT gateway](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html) can use one gateway ID and expand automatically with the workload across AZs. It has its own route table and needs no public subnet. Check Regional availability and the pricing for the selected mode.
 
 ---
 
@@ -225,7 +223,7 @@ Database Subnets (Isolated):
 ## Key Takeaways
 
 1. **VPC is your network boundary** — all resources launch inside a VPC
-2. **Public subnets for internet-facing** — ALBs, NAT Gateways
+2. **Public subnets for internet-facing** — internet-facing ALBs and public zonal NAT gateways
 3. **Private subnets for applications** — no direct internet access
 4. **Security groups are your primary firewall** — stateful, allow-only rules
 5. **NAT Gateway for outbound** — private resources can reach internet, but not vice versa

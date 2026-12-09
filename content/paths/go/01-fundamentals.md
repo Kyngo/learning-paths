@@ -41,18 +41,20 @@ From Rob Pike's 2015 talk, distilled wisdom:
 
 ## Installing Go
 
+Use the [Go download page](https://go.dev/dl/) to choose the current patch for your OS and architecture. The Linux commands below show the amd64 archive for Go 1.27.5. If you are replacing an existing installation, follow the [official replacement instructions](https://go.dev/doc/install) before extracting.
+
 ```bash
 # macOS
 brew install go
 
 # Linux (download from go.dev)
-wget https://go.dev/dl/go1.22.5.linux-amd64.tar.gz
-sudo tar -C /usr/local -xzf go1.22.5.linux-amd64.tar.gz
+wget https://go.dev/dl/go1.27.5.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.27.5.linux-amd64.tar.gz
 export PATH=$PATH:/usr/local/go/bin
 
 # Verify
 go version
-# go version go1.22.5 darwin/arm64
+# go version go1.27.5 darwin/arm64
 ```
 
 ### Environment
@@ -112,7 +114,7 @@ This creates `go.mod`:
 ```
 module github.com/yourname/myproject
 
-go 1.22
+go 1.27
 ```
 
 ### Adding Dependencies

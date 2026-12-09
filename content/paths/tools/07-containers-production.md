@@ -129,7 +129,7 @@ Your base image is your security foundation. Every package in the base image is 
 |------------|------|----------|-----------------|
 | `ubuntu:24.04` | ~77 MB | General purpose, familiar | Moderate (many packages) |
 | `debian:bookworm-slim` | ~52 MB | Smaller general purpose | Better (slim removes docs/extras) |
-| `alpine:3.20` | ~7 MB | Minimal, security-focused | Good (musl, fewer packages) |
+| `alpine:3.25` | ~7 MB | Minimal, security-focused | Good (musl, fewer packages) |
 | `distroless` (Google) | ~2-20 MB | Production only (no shell) | Excellent (minimal attack surface) |
 | `scratch` | 0 MB | Static binaries (Go, Rust) | Best (nothing to exploit) |
 

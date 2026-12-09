@@ -84,10 +84,11 @@ s3://data-lake/silver/orders/
 
 ```python
 from delta.tables import DeltaTable
+# This example uses a compatible Spark 4.1 and Delta Lake 4.3 release pair.
 from pyspark.sql import SparkSession
 
 spark = SparkSession.builder \
-    .config("spark.jars.packages", "io.delta:delta-spark_2.12:3.2.0") \
+    .config("spark.jars.packages", "io.delta:delta-spark_2.13:4.3.0") \
     .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
     .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog") \
     .getOrCreate()

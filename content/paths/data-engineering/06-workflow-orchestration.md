@@ -28,14 +28,18 @@ Airflow is the most widely adopted workflow orchestrator. Originally created at 
 | **XCom** | Cross-communication — pass small data between tasks |
 | **Pool** | Limits concurrent task execution for resource-constrained systems |
 
-### A Complete Airflow DAG
+### An Airflow 3 DAG
+
+Use the [Airflow 3 authoring API](https://airflow.apache.org/docs/apache-airflow/stable/public-airflow-interface.html) and compatible Amazon, common-SQL, standard, and PostgreSQL providers. Configure the `aws_default` and `warehouse_conn` connections and supply the extract logic and transform SQL for your own data.
 
 ```python
-from datetime import datetime, timedelta
-from airflow import DAG
-from airflow.operators.python import PythonOperator
-from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
-from airflow.sensors.s3_key_sensor import S3KeySensor
+from datetime import datetime, timedelta, timezone
+
+from airflow.providers.amazon.aws.sensors.s3 import S3KeySensor
+from airflow.providers.common.sql.operators.sql import SQLCheckOperator, SQLExecuteQueryOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.providers.standard.timetables.interval import CronDataIntervalTimetable
+from airflow.sdk import DAG
 
 default_args = {
     "owner": "data-engineering",
@@ -50,8 +54,8 @@ with DAG(
     dag_id="daily_orders_pipeline",
     default_args=default_args,
     description="Ingest, transform, and validate daily orders",
-    schedule="0 6 * * *",  # 06:00 UTC daily
-    start_date=datetime(2025, 1, 1),
+    schedule=CronDataIntervalTimetable("0 6 * * *", timezone="UTC"),
+    start_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
     catchup=False,
     tags=["orders", "daily"],
 ) as dag:
@@ -83,20 +87,15 @@ with DAG(
         task_id="transform_orders",
         conn_id="warehouse_conn",
         sql="sql/transform_orders.sql",
-        params={"run_date": "{{ ds }}"},
+        parameters={"run_date": "{{ ds }}"},
     )
 
-    # 4. Data quality check
-    def validate_orders(**context):
-        execution_date = context["ds"]
-        # Run validation queries, raise on failure
-        row_count = run_query(f"SELECT COUNT(*) FROM fact_orders WHERE order_date = '{execution_date}'")
-        if row_count == 0:
-            raise ValueError(f"No rows loaded for {execution_date}")
-
-    validate = PythonOperator(
+    # 4. A PostgreSQL check fails the task if the day's partition has no rows.
+    validate = SQLCheckOperator(
         task_id="validate_orders",
-        python_callable=validate_orders,
+        conn_id="warehouse_conn",
+        sql="SELECT COUNT(*) > 0 FROM fact_orders WHERE order_date = %(run_date)s",
+        parameters={"run_date": "{{ ds }}"},
     )
 
     # Dependencies
@@ -109,7 +108,7 @@ Airflow templates use Jinja2 to inject runtime values:
 
 | Template Variable | Value | Example Output |
 |-------------------|-------|----------------|
-| `{{ ds }}` | Execution date (YYYY-MM-DD) | `2025-06-15` |
+| `{{ ds }}` | Logical date (YYYY-MM-DD) for a time-based run | `2025-06-15` |
 | `{{ ds_nodash }}` | Execution date without dashes | `20250615` |
 | `{{ data_interval_start }}` | Start of the data interval | `2025-06-15T00:00:00+00:00` |
 | `{{ data_interval_end }}` | End of the data interval | `2025-06-16T00:00:00+00:00` |
@@ -121,12 +120,14 @@ Run a DAG for historical dates to fill in missing data:
 
 ```bash
 # Backfill orders pipeline for the first two weeks of June
-airflow dags backfill daily_orders_pipeline \
-    --start-date 2025-06-01 \
-    --end-date 2025-06-15
+airflow backfill create --dag-id daily_orders_pipeline \
+    --from-date 2025-06-01 \
+    --to-date 2025-06-15 \
+    --reprocess-behavior failed \
+    --max-active-runs 2
 ```
 
-Backfill works because Airflow treats each execution date as an independent, idempotent run.
+[Airflow creates separate runs](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html) for the applicable logical dates. Keep the tasks idempotent so retries and repeat backfills do not duplicate data.
 
 ### Task Dependencies and Trigger Rules
 
@@ -135,12 +136,10 @@ Backfill works because Airflow treats each execution date as an independent, ide
 task_a >> task_b  # task_b runs only if task_a succeeds
 
 # Trigger rules for non-default behaviour
-from airflow.utils.trigger_rule import TriggerRule
-
 cleanup = PythonOperator(
     task_id="cleanup",
     python_callable=cleanup_fn,
-    trigger_rule=TriggerRule.ALL_DONE,  # runs regardless of upstream success/failure
+    trigger_rule="all_done",  # wait for upstream tasks to finish, regardless of state
 )
 ```
 
@@ -156,7 +155,7 @@ cleanup = PythonOperator(
 
 ## Prefect
 
-Prefect is a modern orchestrator that uses Python decorators instead of explicit DAG definitions.
+Prefect uses Python decorators to define flows and tasks. [Prefect 3 deployments](https://www.prefect.io/docs/v3/how-to-guides/migrate/upgrade-agents-to-workers) can use work pools and workers for self-managed execution infrastructure.
 
 ```python
 from prefect import flow, task
@@ -196,7 +195,7 @@ daily_orders("2025-06-15")
 | UI | Self-hosted web server | Cloud UI (Prefect Cloud) or self-hosted |
 | Scheduling | Built-in scheduler | Prefect Cloud or deployments |
 | Dynamic workflows | TaskFlow API (2.x+) | Native Python control flow |
-| Deployment | Heavyweight (scheduler, webserver, workers, DB) | Lightweight (agent + API server) |
+| Deployment | Scheduler, API server, workers and metadata database | Prefect server or Cloud, with workers and work pools where required |
 | Ecosystem | Massive provider library | Growing, Python-native |
 | Maturity | 2015, battle-tested | 2018, rapidly evolving |
 

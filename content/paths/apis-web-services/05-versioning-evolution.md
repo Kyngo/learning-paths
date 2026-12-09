@@ -160,16 +160,17 @@ Signal deprecation through HTTP headers:
 
 ```http
 HTTP/1.1 200 OK
-Deprecation: Sun, 01 Jan 2025 00:00:00 GMT
-Sunset: Mon, 01 Jul 2025 00:00:00 GMT
+Deprecation: @1735689600
+Sunset: Tue, 01 Jul 2025 00:00:00 GMT
+Link: <https://api.example.com/migrations/orders-v2>; rel="deprecation"
 Link: <https://api.example.com/v2/orders>; rel="successor-version"
 ```
 
 | Header | Purpose | RFC |
 |--------|---------|-----|
-| `Deprecation` | When the endpoint was deprecated | RFC 8594 (draft) |
-| `Sunset` | When it will be removed | RFC 8594 |
-| `Link` | Where to find the replacement | RFC 8288 |
+| `Deprecation` | When the resource was or will be deprecated. The `@` value is a Structured Field date in Unix seconds. | [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745.html) |
+| `Sunset` | When the resource is expected to become unavailable, expressed as an HTTP-date. | [RFC 8594](https://www.rfc-editor.org/rfc/rfc8594.html) |
+| `Link` | Where to find deprecation details or the replacement. | [RFC 8288](https://www.rfc-editor.org/rfc/rfc8288.html) |
 
 ### Deprecation Announcement Checklist
 

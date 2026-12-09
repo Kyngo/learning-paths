@@ -351,7 +351,7 @@ clean:
 
 ```dockerfile
 # Build stage
-FROM golang:1.22-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
@@ -368,7 +368,7 @@ ENTRYPOINT ["/server"]
 
 | Stage | Base Image | Size |
 |-------|-----------|------|
-| Build | `golang:1.22-alpine` | ~300 MB |
+| Build | `golang:1.27-alpine` | ~300 MB |
 | Runtime | `distroless/static` | ~2 MB |
 | Final image | — | ~10-15 MB (binary + distroless) |
 

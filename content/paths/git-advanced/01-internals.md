@@ -35,7 +35,7 @@ When you run `git init`, Git creates the `.git` directory — the entire reposit
 |-----------|---------|-----------------|
 | `HEAD` | Current branch pointer | Yes — contains `ref: refs/heads/main` |
 | `objects/` | Content store (all versions of all files) | No — compressed binary |
-| `refs/` | Named pointers to commits | Yes — contains SHA-1 hashes |
+| `refs/` | Named pointers to commits | Yes, with the files reference backend |
 | `index` | Staging area snapshot | No — binary format |
 | `logs/` | History of ref changes | Yes — one entry per line |
 
@@ -43,7 +43,7 @@ When you run `git init`, Git creates the `.git` directory — the entire reposit
 
 ## The Four Object Types
 
-Git stores everything as one of four object types, each identified by a 40-character SHA-1 hash:
+Git stores everything as one of four object types, each identified by an object ID. Default SHA-1 repositories use 40 hexadecimal characters:
 
 ```mermaid
 graph TD
@@ -138,13 +138,15 @@ git cat-file -p v1.0.0
 
 ---
 
-## SHA-1 Hashing and Content-Addressable Storage
+## Object IDs and Content-Addressable Storage
 
-Git computes the SHA-1 hash of every object using:
+With the default SHA-1 object format, Git computes the object ID as:
 
 ```
 SHA-1("{type} {size}\0{content}")
 ```
+
+[Git init](https://git-scm.com/docs/git-init) can also create SHA-256 repositories with 64-character object IDs. Check client and server compatibility before choosing that format. Reference storage is a separate choice. Git also supports reftable, so use plumbing commands such as `git for-each-ref` when you need to enumerate refs across formats.
 
 ```bash
 # Manual verification
@@ -279,7 +281,7 @@ git log --oneline --graph --all
 
 ## Key Takeaways
 
-1. **Git is a content-addressable filesystem** — every object is stored and retrieved by its SHA-1 hash
+1. **Git is a content-addressable filesystem** — every object is stored and retrieved by its object ID
 2. **Four object types** — blobs (file content), trees (directories), commits (snapshots + metadata), and tags (named pointers)
 3. **Immutability is fundamental** — objects are never modified, only new ones are created
 4. **The .git directory is the entire repository** — the working directory is just a checkout of one snapshot

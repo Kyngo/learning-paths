@@ -124,7 +124,7 @@ Kafka is a distributed commit log — it stores ordered, durable streams of reco
 |---------|---------------|-----|
 | Partitioning | Hash partitioning by key, within topics (Section 6) | Parallelism + per-key ordering |
 | Replication | Single-leader per partition (ISR) (Section 5) | Strong ordering within partitions |
-| Consistency | Leader serves reads and writes (Section 3) | Linearizable per partition |
+| Visibility and durability | Leader orders writes per partition. Fetches respect the high watermark and transaction isolation. | Acknowledgement, ISR, and consumer settings determine the guarantees |
 | Ordering | Total order within partition, no cross-partition order | Practical compromise for throughput |
 | Consensus | KRaft (Raft-based) for metadata (Section 4) | Replaced ZooKeeper dependency |
 | Failure handling | ISR (in-sync replicas) (Section 5) | Flexible durability guarantees |
@@ -149,7 +149,7 @@ ISR = {Broker 1, Broker 2, Broker 3}  ← Broker 3 rejoined
 
 ### KRaft: Kafka's Raft Implementation
 
-Kafka originally depended on ZooKeeper for metadata management (controller election, partition assignments, topic configuration). KRaft replaces ZooKeeper with a built-in Raft-based metadata quorum.
+Kafka 4.x uses KRaft for metadata. Earlier Kafka releases relied on ZooKeeper for controller election, partition assignments, and topic configuration. KRaft manages metadata with a built-in Raft-based quorum.
 
 ```
 Before KRaft:

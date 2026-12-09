@@ -204,7 +204,7 @@ Each tuple (row) stored in a page has its own internal layout.
 |-------------|---------|
 | `xmin` | Transaction ID that inserted this tuple |
 | `xmax` | Transaction ID that deleted/updated this tuple (0 if live) |
-| `ctid` | Current tuple ID — points to the latest version if updated |
+| `t_ctid` | Tuple-header pointer to this row version or a newer row version. The SQL system column `ctid` identifies the physical location of the version being read. |
 | `infomask` | Bit flags for visibility, locking, and tuple state |
 | `null bitmap` | Tracks which columns are NULL without wasting storage |
 

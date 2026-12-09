@@ -258,7 +258,7 @@ sudo dnf install nodejs
 
 ## YUM (Amazon Linux, RHEL 7, CentOS 7)
 
-**YUM** (Yellowdog Updater Modified) is the predecessor to DNF. Still used on Amazon Linux 2 and older RHEL/CentOS systems. Syntax is nearly identical to DNF.
+**YUM** (Yellowdog Updater Modified) is the predecessor to DNF. Older systems, including Amazon Linux 2, used YUM. Amazon Linux 2 reached [end of support](https://aws.amazon.com/amazon-linux-2/faqs/) in June 2026. Syntax is nearly identical to DNF.
 
 ### Commands
 
@@ -298,15 +298,13 @@ sudo yum clean all
 sudo yum makecache
 ```
 
-### Amazon Linux Specifics
+### Amazon Linux 2023
+
+Amazon Linux 2023 uses DNF. Repository and package availability differ from older Amazon Linux releases.
 
 ```bash
-# Amazon Linux 2 extras (topic-based packages)
-amazon-linux-extras list
-sudo amazon-linux-extras install docker
-sudo amazon-linux-extras install python3.8
-
-# Amazon Linux 2023 uses DNF
+dnf repolist
+dnf info httpd
 sudo dnf install httpd
 ```
 
@@ -325,7 +323,6 @@ sudo yum-config-manager --disable testing
 
 # Install EPEL
 sudo yum install epel-release         # CentOS/RHEL
-sudo amazon-linux-extras install epel  # Amazon Linux 2
 ```
 
 ---
@@ -362,7 +359,7 @@ brew search --cask firefox
 
 # Install
 brew install git
-brew install node@20                   # Specific version
+brew install node@24                   # Specific version
 brew install --cask firefox            # GUI app
 brew install --cask visual-studio-code
 

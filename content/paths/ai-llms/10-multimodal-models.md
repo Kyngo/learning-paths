@@ -182,43 +182,37 @@ Key insight: 512x512 image = 64x64 latent (64x less compute)
 | Stable Diffusion 1.5 | Latent Diffusion (U-Net) | 512x512 | Open source, huge community |
 | SDXL | Latent Diffusion (larger U-Net) | 1024x1024 | Two-stage refinement |
 | Stable Diffusion 3 | Latent Diffusion (DiT) | 1024x1024 | MMDiT architecture, better text |
-| DALL-E 3 | Proprietary diffusion | 1024x1024 | Excellent prompt following |
+| DALL·E 3 | Historical proprietary image generator | Fixed sizes | Illustrated prompt following in an earlier generation of image APIs |
 | Midjourney v6 | Proprietary | Up to 2048x2048 | Aesthetic quality, artistic style |
 | Flux | Rectified Flow (DiT) | 1024x1024+ | Fast, high quality, open weights |
 | Imagen 3 | Cascaded diffusion | 1024x1024 | Google's text-to-image |
 
 ### Using Image Generation APIs
 
+[DALL·E 2 and 3 have shut down in the API](https://developers.openai.com/api/docs/deprecations). Use a supported [GPT Image model](https://developers.openai.com/api/docs/guides/image-generation) for generation and editing. The image result is base64-encoded data.
+
 ```python
+import base64
+from pathlib import Path
+
 from openai import OpenAI
 
 client = OpenAI()
-
-def generate_image(prompt: str, size: str = "1024x1024") -> str:
-    """Generate an image with DALL-E 3."""
-    
-    response = client.images.generate(
-        model="dall-e-3",
-        prompt=prompt,
-        size=size,  # "1024x1024", "1792x1024", "1024x1792"
-        quality="hd",  # "standard" or "hd"
-        n=1
-    )
-    return response.data[0].url
+IMAGE_MODEL = "gpt-image-2.6-flare"
 
 
-def edit_image(image_path: str, mask_path: str, prompt: str) -> str:
-    """Edit an image with inpainting (DALL-E 2)."""
-    
-    response = client.images.edit(
-        model="dall-e-2",
-        image=open(image_path, "rb"),
-        mask=open(mask_path, "rb"),  # Transparent area = edit region
-        prompt=prompt,
-        size="1024x1024"
-    )
-    return response.data[0].url
+def generate_image(prompt: str, output_path: Path) -> None:
+    result = client.images.generate(model=IMAGE_MODEL, prompt=prompt, quality="medium")
+    output_path.write_bytes(base64.b64decode(result.data[0].b64_json))
+
+
+def edit_image(image_path: Path, prompt: str, output_path: Path) -> None:
+    with image_path.open("rb") as image:
+        result = client.images.edit(model=IMAGE_MODEL, image=image, prompt=prompt)
+    output_path.write_bytes(base64.b64decode(result.data[0].b64_json))
 ```
+
+You can also provide a mask when the model and endpoint support one. Use the same dimensions for the source and mask, and check the API's transparency requirements.
 
 ### Key Concepts in Image Generation
 
@@ -251,52 +245,43 @@ from openai import OpenAI
 
 client = OpenAI()
 
-def transcribe_audio(audio_path: str, language: str = None) -> str:
-    """Transcribe audio using Whisper."""
-    
+def transcribe_audio(audio_path: str) -> str:
+    """Return a text transcript from a recording."""
     with open(audio_path, "rb") as audio_file:
-        transcript = client.audio.transcriptions.create(
-            model="whisper-1",
-            file=audio_file,
-            language=language,  # ISO 639-1 code, or None for auto-detect
-            response_format="verbose_json",
-            timestamp_granularities=["segment"]
-        )
-    return transcript
-
-
-def translate_audio(audio_path: str) -> str:
-    """Translate any language audio to English text."""
-    
-    with open(audio_path, "rb") as audio_file:
-        translation = client.audio.translations.create(
-            model="whisper-1",
-            file=audio_file
-        )
-    return translation.text
+        transcript = client.audio.transcriptions.create(model="gpt-transcribe", file=audio_file)
+    return transcript.text
 ```
+
+For translation into another language, transcribe first and then translate the text. Ask your application to preserve the original transcript separately. Check the [file-transcription guide](https://developers.openai.com/api/docs/guides/speech-to-text) for supported formats and timing features by model. OpenAI has scheduled its Whisper API model for shutdown in February 2027. The open-weight Whisper project has a separate lifecycle.
 
 ### Text-to-Speech (TTS)
 
 | Model | Provider | Key Features |
 |-------|----------|-------------|
-| OpenAI TTS | OpenAI | 6 voices, fast, natural |
+| GPT Audio and Realtime | OpenAI | Spoken output with configurable voices |
 | ElevenLabs | ElevenLabs | Voice cloning, emotion control, 29 languages |
 | Bark | Suno (open source) | Music, sound effects, multilingual |
 | XTTS | Coqui (open source) | Voice cloning with 6s reference |
 | Azure Neural TTS | Microsoft | 400+ voices, SSML control |
 
+This short example uses [audio in Chat Completions](https://developers.openai.com/api/docs/guides/audio-chat-completions). For low-latency playback, use a supported [Realtime voice model](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini). OpenAI's `tts-1`, `tts-1-hd`, and `gpt-4o-mini-tts` are [scheduled for shutdown in January 2027](https://developers.openai.com/api/docs/deprecations).
+
 ```python
 def text_to_speech(text: str, voice: str = "alloy") -> bytes:
-    """Generate speech from text using OpenAI TTS."""
-    
-    response = client.audio.speech.create(
-        model="tts-1-hd",  # "tts-1" (fast) or "tts-1-hd" (quality)
-        voice=voice,  # alloy, echo, fable, onyx, nova, shimmer
-        input=text,
-        speed=1.0  # 0.25 to 4.0
+    response = client.chat.completions.create(
+        model="gpt-audio-1.5",
+        modalities=["text", "audio"],
+        audio={"voice": voice, "format": "wav"},
+        messages=[
+            {"role": "system", "content": "Read the provided text aloud verbatim."},
+            {"role": "user", "content": text},
+        ],
+        store=False,
     )
-    return response.content  # Raw audio bytes (mp3)
+    audio = response.choices[0].message.audio
+    if audio is None:
+        raise RuntimeError("The model did not return audio")
+    return base64.b64decode(audio.data)
 ```
 
 ### Audio Understanding
@@ -304,42 +289,33 @@ def text_to_speech(text: str, voice: str = "alloy") -> bytes:
 Modern multimodal models can directly process audio:
 
 ```python
-# GPT-4o with audio input (native audio understanding)
 def analyze_audio(audio_path: str, question: str) -> str:
-    """Analyze audio content with GPT-4o audio."""
-    
+    """Answer a question about an MP3 recording."""
     import base64
-    with open(audio_path, "rb") as f:
-        audio_data = base64.standard_b64encode(f.read()).decode()
-    
+
+    with open(audio_path, "rb") as audio_file:
+        audio_data = base64.b64encode(audio_file.read()).decode("ascii")
+
     response = client.chat.completions.create(
-        model="gpt-4o-audio-preview",
+        model="gpt-audio-1.5",
+        modalities=["text"],
         messages=[{
             "role": "user",
             "content": [
                 {"type": "text", "text": question},
-                {"type": "input_audio", "input_audio": {
-                    "data": audio_data,
-                    "format": "mp3"
-                }}
-            ]
-        }]
+                {"type": "input_audio", "input_audio": {"data": audio_data, "format": "mp3"}},
+            ],
+        }],
+        store=False,
     )
-    return response.choices[0].message.content
+    return response.choices[0].message.content or ""
 ```
 
 ## Video Generation
 
-### Current State of Video Generation
+### Available Video-Generation APIs
 
-| Model | Provider | Duration | Resolution | Key Feature |
-|-------|----------|----------|-----------|-------------|
-| Sora | OpenAI | Up to 60s | 1080p | Realistic physics, long coherence |
-| Runway Gen-3 Alpha | Runway | 10s | 1080p | Fast, controllable motion |
-| Kling | Kuaishou | 5-10s | 1080p | Open access, good quality |
-| Pika | Pika Labs | 4s | 1080p | Easy to use, style control |
-| Stable Video Diffusion | Stability AI | 4s | 576x1024 | Open source |
-| Veo 2 | Google | 8s+ | 4K | Cinematic quality |
+Compare text-to-video and image-to-video support, duration, resolution, access, and price in the [Google model catalog](https://ai.google.dev/gemini-api/docs/models) and [Runway model catalog](https://docs.dev.runwayml.com/guides/models/). OpenAI shut down its Sora 2 and Videos API on September 24, 2026. [OpenAI API lifecycle](https://developers.openai.com/api/docs/deprecations)
 
 ### Video Generation Architecture
 
@@ -368,7 +344,7 @@ Key challenges:
 
 | Approach | Description | Example |
 |----------|-------------|---------|
-| Text-to-video | Generate video from text description | Sora, Runway Gen-3 |
+| Text-to-video | Generate video from text description | Supported Veo and Runway models |
 | Image-to-video | Animate a still image | Stable Video Diffusion |
 | Video-to-video | Transform existing video style | Runway, Pika |
 | Interpolation | Generate frames between keyframes | Film VFI models |
@@ -605,10 +581,10 @@ class MultimodalAssistant:
         
         if audio_path:
             # Transcribe audio first, then include as text
-            transcript = self.client.audio.transcriptions.create(
-                model="whisper-1",
-                file=open(audio_path, "rb")
-            )
+            with open(audio_path, "rb") as audio_file:
+                transcript = self.client.audio.transcriptions.create(
+                    model="gpt-transcribe", file=audio_file
+                )
             content.append({"type": "text", 
                           "text": f"[Audio transcript]: {transcript.text}"})
         
@@ -635,7 +611,7 @@ class MultimodalAssistant:
 
 3. **Audio AI is mature and accessible** — Whisper provides near-human transcription across 99 languages, while TTS models like ElevenLabs enable natural voice synthesis with emotion and style control.
 
-4. **Video generation is the current frontier** — models like Sora demonstrate emergent physics understanding, but temporal consistency and long-form coherence remain active research challenges.
+4. **Video generation** adds temporal consistency and long-form coherence to the quality criteria used for images.
 
 5. **CLIP's shared embedding space enables zero-shot multimodal search** — by training image and text encoders contrastively, CLIP enables searching images with text (and vice versa) without task-specific training.
 

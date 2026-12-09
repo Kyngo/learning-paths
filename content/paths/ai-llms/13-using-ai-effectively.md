@@ -20,27 +20,16 @@ Not every task needs the most powerful model. Matching task complexity to model 
 | Data transformation | Small/cheap | Format conversion, regex generation, CSV parsing | Mechanical transformation |
 | Code generation | Mid to top-tier | Depends on complexity — boilerplate vs architecture | Simple code is easy; complex needs reasoning |
 
-### Model Selection Decision Tree
+### Comparing Model Tiers
 
-```text
-Is the task simple and well-defined?
-├── YES: Does it need reasoning or just pattern matching?
-│   ├── Pattern matching → GPT-4o-mini, Claude Haiku, Gemini Flash
-│   └── Some reasoning → GPT-4o-mini, Claude Sonnet
-└── NO: Is it creative, analytical, or requires deep expertise?
-    ├── Creative/nuanced → Claude Sonnet/Opus, GPT-4o
-    ├── Analytical/research → Claude Sonnet, GPT-4o, Gemini Pro
-    └── Coding/technical → Claude Sonnet, GPT-4o, specialized coding models
-```
+| Tier | Start with |
+|------|------------|
+| Economy | A small model for classification, extraction, or repetitive requests. |
+| General purpose | A balanced model for writing, tool use, and everyday coding. |
+| Advanced reasoning | A model that matches the complexity of analysis, coding, or research. |
+| Specialized | A model or tool tailored to a modality or task, such as transcription or embedding. |
 
-### Current Model Tiers (as of 2026)
-
-| Tier | Models | Cost Range (per 1M tokens) | Best For |
-|------|--------|---------------------------|----------|
-| Economy | GPT-4o-mini, Claude Haiku, Gemini Flash | $0.10-0.60 | High volume, simple tasks |
-| Standard | GPT-4o, Claude Sonnet, Gemini Pro | $2-15 | General purpose, good quality |
-| Premium | Claude Opus, o1/o3, Gemini Ultra | $15-60 | Complex reasoning, research |
-| Specialized | Codex, domain-specific fine-tunes | Varies | Narrow expertise |
+Compare examples from your own workload for accuracy, speed, and cost. Verify prices and available models in the [OpenAI](https://openai.com/api/pricing/), [Anthropic](https://docs.anthropic.com/en/docs/about-claude/pricing), and [Gemini](https://ai.google.dev/gemini-api/docs/pricing) references.
 
 ## Crafting Effective Prompts as an End User
 

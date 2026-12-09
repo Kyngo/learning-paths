@@ -78,16 +78,16 @@ DROP INDEX idx_employees_department;
 
 For a composite index on `(A, B, C)`:
 
-| Query Filter | Uses Index? |
-|-------------|-------------|
-| `WHERE A = ?` | ✅ Yes |
-| `WHERE A = ? AND B = ?` | ✅ Yes |
-| `WHERE A = ? AND B = ? AND C = ?` | ✅ Yes (full) |
-| `WHERE B = ?` | ❌ No (skips leading column) |
-| `WHERE A = ? AND C = ?` | ⚠️ Partial (only A) |
-| `WHERE B = ? AND C = ?` | ❌ No |
+| Query Filter | How the B-tree can help |
+|--------------|-------------------------|
+| `WHERE A = ?` | Scans the matching leading-key range. |
+| `WHERE A = ? AND B = ?` | Narrows the scan using both leading keys. |
+| `WHERE A = ? AND B = ? AND C = ?` | Narrows the search using all three keys. |
+| `WHERE B = ?` | May use a skip scan or scan more of the index. The planner can also choose a table scan. |
+| `WHERE A = ? AND C = ?` | Narrows by `A` and can check `C` in the index. A skip scan can help if there are few distinct `B` values within the matching range. |
+| `WHERE B = ? AND C = ?` | May use a skip scan when the number of distinct `A` values is small. |
 
-**Rule:** Composite indexes work left-to-right. Put the most selective (highest cardinality) or most frequently filtered column first.
+In [PostgreSQL 18 and later](https://www.postgresql.org/docs/18/indexes-multicolumn.html), a B-tree skip scan can repeatedly probe the index for distinct leading-key values when the planner estimates that to be cheaper. Choose column order around real filters and sort orders, then verify with `EXPLAIN (ANALYZE, BUFFERS)`.
 
 ---
 
@@ -246,7 +246,7 @@ WHERE idx_scan = 0 AND schemaname = 'public';
 ## Key Takeaways
 
 1. **Index columns you filter, join, and sort by** — these are the columns in WHERE, JOIN ON, and ORDER BY
-2. **Composite index order matters** — leftmost column must appear in the query filter
+2. **Composite index order matters**. Leading filters typically narrow the scan most. PostgreSQL 18+ can sometimes use a skip scan when a leading key is absent.
 3. **Use EXPLAIN ANALYZE** to verify your index is actually being used
 4. **Covering indexes** eliminate table lookups entirely — the fastest possible read
 5. **Partial indexes** are powerful — only index the subset of rows you actually query

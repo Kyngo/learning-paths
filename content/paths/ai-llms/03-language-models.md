@@ -494,7 +494,9 @@ The context window is the maximum number of tokens a model can process at once.
 
 ---
 
-## The Modern LLM Landscape (2024–2025)
+## The LLM Landscape in 2024–2025
+
+This historical snapshot shows how context, open weights, and reasoning approaches evolved. Consult the current [OpenAI](https://developers.openai.com/api/docs/models), [Anthropic](https://docs.anthropic.com/en/docs/about-claude/models/overview), and [Gemini](https://ai.google.dev/gemini-api/docs/models) catalogs before selecting an API model.
 
 ```mermaid
 graph TD

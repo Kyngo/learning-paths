@@ -171,7 +171,7 @@ Response times: P1=0, P2=4, P3=7
 |---------|--------|
 | Too large | Degenerates to FCFS (poor response time) |
 | Too small | Excessive context switching overhead |
-| Typical | 10–100 ms (Linux default: ~4ms effective with CFS) |
+| Typical | Depends on the scheduler policy and system configuration |
 
 **Rule of thumb:** 80% of CPU bursts should be shorter than the quantum.
 
@@ -234,7 +234,7 @@ Real-time systems have **deadlines** — missing a deadline is a failure.
 
 ## Linux Completely Fair Scheduler (CFS)
 
-Linux's default scheduler since kernel 2.6.23. It models an "ideal multitasking CPU" where every process runs simultaneously at 1/N speed.
+Linux introduced CFS in kernel 2.6.23. The fair scheduling class began transitioning to EEVDF in Linux 6.6. CFS models an "ideal multitasking CPU" where every process runs simultaneously at 1/N speed.
 
 ### Key Concepts
 
@@ -242,8 +242,8 @@ Linux's default scheduler since kernel 2.6.23. It models an "ideal multitasking 
 |---------|-------------|
 | **Virtual runtime (vruntime)** | Track how much CPU time each process has received |
 | **Red-black tree** | Ready processes sorted by vruntime |
-| **Target latency** | Period in which all runnable processes should run once (~6ms) |
-| **Minimum granularity** | Minimum time slice (~0.75ms) — prevents excessive switching |
+| **Target latency** | Illustrative period in which all runnable processes should run once |
+| **Minimum granularity** | Lower bound used to avoid excessive switching |
 | **Nice values** | -20 to +19 — affects vruntime accumulation rate |
 
 ### How CFS Works
@@ -277,6 +277,12 @@ If target_latency = 6ms and there are 3 equal-weight processes: each gets 2ms.
 
 ---
 
+## Modern Linux Fair Scheduling with EEVDF
+
+[EEVDF](https://docs.kernel.org/scheduler/sched-eevdf.html) tracks each task's lag, which measures how much CPU time it is owed relative to its fair share. Tasks with nonnegative lag are eligible. Of those tasks, the scheduler chooses the earliest virtual deadline. Shorter requested slices can help latency-sensitive work, while the eligibility rule maintains proportional CPU sharing. Scheduling behavior depends on the running kernel and workload.
+
+---
+
 ## Scheduling in Practice
 
 ### Multi-core Considerations
@@ -294,8 +300,8 @@ If target_latency = 6ms and there are 3 equal-weight processes: each gets 2ms.
 1. SCHED_DEADLINE  — Earliest Deadline First (hard real-time)
 2. SCHED_FIFO     — Real-time FIFO (no preemption within class)
 3. SCHED_RR       — Real-time Round Robin
-4. SCHED_NORMAL   — CFS (default for all user processes)
-5. SCHED_BATCH    — CFS variant optimized for throughput
+4. SCHED_NORMAL   — Normal fair policy (EEVDF on modern Linux)
+5. SCHED_BATCH    — Fair policy for CPU-intensive batch work
 6. SCHED_IDLE     — Runs only when CPU is truly idle
 ```
 
@@ -310,7 +316,8 @@ If target_latency = 6ms and there are 3 equal-weight processes: each gets 2ms.
 | Priority | Optional | Yes (without aging) | No | O(n) | Systems with clear priorities |
 | Round Robin | Yes | No | No | O(1) | Interactive, time-sharing |
 | MLFQ | Yes | Possible | No | O(1) | General-purpose OS |
-| CFS | Yes | No | Approximate | O(log n) | Linux general-purpose |
+| CFS | Yes | No | Approximate | O(log n) | Historical Linux fair scheduling |
+| EEVDF | Yes | No | Approximate | Implementation-dependent | Modern Linux fair scheduling |
 
 ---
 
@@ -320,6 +327,6 @@ If target_latency = 6ms and there are 3 equal-weight processes: each gets 2ms.
 - SJF minimizes average waiting time but requires future knowledge
 - Round Robin provides fairness and bounded response time at the cost of throughput
 - Multilevel feedback queues adapt to process behavior without prior knowledge
-- Linux CFS achieves fairness through virtual runtime tracking in a red-black tree
+- Linux fair scheduling uses virtual runtime. CFS selected by virtual runtime, while EEVDF selects by virtual deadline among eligible tasks.
 - Real-time scheduling requires deadline guarantees, not just good average performance
 - Modern schedulers must balance fairness, cache locality, and NUMA topology across many cores

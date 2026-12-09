@@ -31,10 +31,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
       - run: npm ci
       - run: npm run lint
@@ -43,14 +43,14 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
       - run: npm ci
       - run: npm test -- --coverage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage/
@@ -157,7 +157,7 @@ jobs:
           --health-retries 5
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: echo "Building..."
 ```
 
@@ -211,12 +211,12 @@ The GitHub Marketplace provides thousands of reusable actions:
 
 | Action | Purpose | Example |
 |--------|---------|---------|
-| `actions/checkout@v4` | Clone repository | Every workflow |
-| `actions/setup-node@v4` | Install Node.js | JS/TS projects |
-| `actions/setup-python@v5` | Install Python | Python projects |
-| `actions/cache@v4` | Cache dependencies | Speed up builds |
-| `actions/upload-artifact@v4` | Store build outputs | Share between jobs |
-| `actions/download-artifact@v4` | Retrieve artifacts | Cross-job data |
+| `actions/checkout@v7` | Clone repository | Every workflow |
+| `actions/setup-node@v7` | Install Node.js | JS/TS projects |
+| `actions/setup-python@v7` | Install Python | Python projects |
+| `actions/cache@v6` | Cache dependencies | Speed up builds |
+| `actions/upload-artifact@v7` | Store build outputs | Share between jobs |
+| `actions/download-artifact@v8` | Retrieve artifacts | Cross-job data |
 | `docker/build-push-action@v5` | Build & push Docker images | Container workflows |
 | `aws-actions/configure-aws-credentials@v4` | AWS authentication | AWS deployments |
 | `github/codeql-action@v3` | Security scanning | SAST analysis |
@@ -228,7 +228,7 @@ The GitHub Marketplace provides thousands of reusable actions:
 - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29  # v4.1.6
 
 # Pin to major version (convenient, still safe for trusted publishers)
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 
 # Never use without version pinning
 # BAD: uses: some-action/untrusted@main
@@ -286,13 +286,13 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node-version: [18, 20, 22]
+        node-version: [22, 24, 26]
         exclude:
           - os: windows-latest
-            node-version: 18
+            node-version: 22
         include:
           - os: ubuntu-latest
-            node-version: 20
+            node-version: 24
             experimental: true
       fail-fast: false  # Don't cancel other matrix jobs on failure
       max-parallel: 6
@@ -301,19 +301,19 @@ jobs:
     continue-on-error: ${{ matrix.experimental || false }}
     
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
       - run: npm ci
       - run: npm test
 ```
 
-### Matrix generates `(3 × 3) - 1 + 1 = 9` jobs:
+### Matrix generates `(3 × 3) - 1 = 8` jobs
 
-| OS | Node 18 | Node 20 | Node 22 |
+| OS | Node 22 | Node 24 | Node 26 |
 |----|---------|---------|---------|
-| Ubuntu | ✅ | ✅ (+ experimental) | ✅ |
+| Ubuntu | ✅ | ✅ (failure allowed) | ✅ |
 | macOS | ✅ | ✅ | ✅ |
 | Windows | ❌ (excluded) | ✅ | ✅ |
 
@@ -350,12 +350,14 @@ jobs:
     outputs:
       url: ${{ steps.deploy.outputs.url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: deploy
         run: |
-          ./deploy.sh ${{ inputs.environment }} ${{ inputs.version }}
-          echo "url=https://${{ inputs.environment }}.example.com" >> $GITHUB_OUTPUT
+          ./deploy.sh "$DEPLOY_ENVIRONMENT" "$RELEASE_VERSION"
+          echo "url=https://${DEPLOY_ENVIRONMENT}.example.com" >> "$GITHUB_OUTPUT"
         env:
+          DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+          RELEASE_VERSION: ${{ inputs.version }}
           TOKEN: ${{ secrets.DEPLOY_TOKEN }}
 ```
 
@@ -426,7 +428,7 @@ graph LR
 ## Caching
 
 ```yaml
-- uses: actions/cache@v4
+- uses: actions/cache@v6
   with:
     path: |
       ~/.npm
@@ -436,9 +438,9 @@ graph LR
       ${{ runner.os }}-node-
 
 # Or use built-in cache in setup actions
-- uses: actions/setup-node@v4
+- uses: actions/setup-node@v7
   with:
-    node-version: 20
+    node-version: 24
     cache: 'npm'  # Automatic caching
 ```
 

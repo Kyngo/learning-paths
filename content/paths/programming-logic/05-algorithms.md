@@ -117,8 +117,8 @@ def partition(arr: list, low: int, high: int) -> int:
     return i + 1
 ```
 
-**Complexity:** O(n log n) average, O(n²) worst (sorted input with bad pivot). O(log n) space (recursion stack).
-**Use case:** General-purpose sorting. Most language standard libraries use a variant (introsort = quicksort + heapsort fallback).
+**Complexity:** O(n log n) average, O(n²) worst (sorted input with bad pivot). O(log n) recursion stack for balanced partitions and O(n) in the worst case. This version can reach Python’s recursion limit on a sorted list.
+**Use case:** General-purpose sorting. Some libraries use introsort, which switches to heapsort when quicksort partitions become too unbalanced. Use the built-in sort in Python.
 
 ### Comparison Summary
 
@@ -127,7 +127,7 @@ def partition(arr: list, low: int, high: int) -> int:
 | Bubble | O(n) | O(n²) | O(n²) | O(1) | Yes | Yes |
 | Insertion | O(n) | O(n²) | O(n²) | O(1) | Yes | Yes |
 | Merge | O(n log n) | O(n log n) | O(n log n) | O(n) | Yes | No |
-| Quick | O(n log n) | O(n log n) | O(n²) | O(log n) | No | Yes |
+| Quick (example above) | O(n log n) | O(n log n) | O(n²) | O(n) worst-case stack | No | Partitioning is in place |
 | Heap | O(n log n) | O(n log n) | O(n log n) | O(1) | No | Yes |
 
 ---

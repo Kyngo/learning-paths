@@ -11,6 +11,7 @@ Java is a statically typed, compiled, object-oriented language that runs on the 
 
 - Programming Logic (OOP concepts, data structures)
 - Basic understanding of compilation vs interpretation
+- JDK 25 LTS for the examples. See the [Java support roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html).
 
 ---
 
@@ -646,15 +647,24 @@ You don't manage memory manually in Java, but you must understand GC to diagnose
 ```xml
 <!-- pom.xml -->
 <project>
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.3</version>
+        <relativePath/>
+    </parent>
     <groupId>com.example</groupId>
     <artifactId>my-app</artifactId>
     <version>1.0.0</version>
+    <properties>
+        <java.version>25</java.version>
+    </properties>
     
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-            <version>3.2.0</version>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
     </dependencies>
 </project>
@@ -673,12 +683,28 @@ mvn install          # install to local repo
 // build.gradle
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.2.0'
+    id 'org.springframework.boot' version '4.1.3'
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 ```
 
@@ -705,7 +731,7 @@ Maven is the safe default for enterprise Java. Gradle is faster and more flexibl
 
 ## 11. Testing
 
-### JUnit 5
+### JUnit Jupiter
 
 ```java
 import org.junit.jupiter.api.*;
@@ -766,7 +792,7 @@ class UserServiceTest {
 
 ### Key Takeaway
 
-JUnit 5 + Mockito is the standard Java testing stack. Test behavior, not implementation. Mock external dependencies (databases, APIs), not internal collaborators.
+JUnit Jupiter and Mockito provide test structure, assertions, and mocking. Test behavior, not implementation. Mock external dependencies (databases, APIs), not internal collaborators.
 
 ---
 
@@ -850,7 +876,7 @@ Spring Boot eliminates boilerplate for enterprise Java. Dependency injection dec
 | Streams | Declarative collection processing |
 | Memory | GC handles it, but understand the model |
 | Build | Maven (safe) or Gradle (fast) |
-| Testing | JUnit 5 + Mockito |
+| Testing | JUnit Jupiter + Mockito |
 | Spring | DI + convention over configuration |
 
 Java is verbose by design — it optimizes for readability and maintainability in large teams over brevity. Modern Java (17+) is significantly less verbose than legacy Java, with records, sealed classes, pattern matching, and virtual threads.

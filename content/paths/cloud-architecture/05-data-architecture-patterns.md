@@ -148,7 +148,7 @@ Data sovereignty dictates where data can be stored and processed based on regula
 
 | Regulation | Scope | Key Requirement |
 |-----------|-------|-----------------|
-| GDPR (EU) | EU citizens' personal data | Data processing must have legal basis; data subject rights |
+| [GDPR (EU)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) | Processing in the context of an EU establishment, or certain activities involving people in the EU | Establish a legal basis, respect data subject rights, and apply Chapter V to transfers to third countries |
 | Data Residency (various) | Country-specific | Data must be stored within national borders |
 | HIPAA (US) | Health data | Encryption, access controls, BAA with provider |
 | PCI DSS | Payment card data | Network segmentation, encryption, audit logging |

@@ -189,10 +189,10 @@ Grafana Cloud uses usage-based pricing:
 | Metrics | Per active series/month | 10,000 series |
 | Logs | Per GB ingested | 50 GB/month |
 | Traces | Per GB ingested | 50 GB/month |
-| Profiles | Per GB ingested | 10 GB/month |
+| Profiles | Per GB ingested | 50 GB/month |
 | Alerting | Included | Included |
 
-**Cost advantage:** Loki indexes only labels (not full-text), making log storage 10–100× cheaper than Elasticsearch-based solutions. Tempo uses object storage (S3/GCS), making trace storage extremely cheap.
+Loki indexes labels and Tempo stores traces in object storage. Model costs using your ingestion volumes, retention, cardinality, and query patterns. Check [Grafana Cloud pricing](https://grafana.com/pricing/) for current allocations and billing terms.
 
 ## New Relic
 
@@ -268,10 +268,13 @@ fields @timestamp, @message, service, level
 ### AWS X-Ray
 
 ```text
-Application (X-Ray SDK) → X-Ray Daemon → X-Ray Service → Console
-                                                        → Service Map
-                                                        → Trace Analysis
+Application (OpenTelemetry SDK) → OpenTelemetry Collector → AWS X-Ray
+                                                           → Service map and traces
 ```
+
+Use [OpenTelemetry instrumentation](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html) for new applications. The older X-Ray SDK and daemon are in security-only maintenance.
+
+[CloudWatch Omni](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-omni.html) brings OpenTelemetry and existing CloudWatch data into an observability workspace for applications and AI agents.
 
 ### AWS Managed Grafana and Prometheus
 
@@ -318,7 +321,7 @@ AWS offers managed versions of both:
 
 - All-in-one platforms (Datadog, New Relic) offer the fastest time-to-value but create vendor lock-in and can become expensive at scale — composable stacks (Grafana Cloud) offer more control
 - Custom metrics are the most common cost surprise on Datadog; log indexing is the second — plan your labelling strategy before instrumenting
-- Grafana Cloud's use of Loki (label-indexed logs) and Tempo (object-storage traces) makes it significantly cheaper for log and trace storage than full-text-indexed alternatives
+- Loki and Tempo use storage and indexing models that trade query behavior and indexing overhead for different cost profiles
 - Always instrument with OpenTelemetry regardless of your backend choice — it decouples your application code from the platform and makes future migration possible
 - AWS native tools are cost-effective for AWS-only workloads but lack the cross-cloud and advanced correlation features of dedicated platforms
 - Pricing models vary dramatically: Datadog charges per host + per metric + per GB; New Relic charges per GB + per user; Grafana Cloud charges per active series + per GB — model your expected volume before committing

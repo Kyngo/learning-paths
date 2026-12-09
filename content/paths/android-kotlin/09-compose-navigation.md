@@ -5,9 +5,15 @@ weight: 9
 
 # Compose Navigation
 
-Navigation in Jetpack Compose is handled by the Navigation component, which manages the back stack, argument passing, deep links, and transitions between screens. The type-safe navigation API (introduced with Navigation 2.8+) uses serializable route objects instead of raw strings.
+Most examples in this lesson use Navigation Compose 2, which provides a `NavController` and typed route objects from 2.8 onward. Use these examples when maintaining a Nav2 app. [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) is the Compose-first choice for a new app and puts the back stack under your control.
 
-## Navigation Component Setup
+### Navigation 3 in a New Project
+
+Use the [Navigation 3 setup guide](https://developer.android.com/guide/navigation/navigation-3/get-started) for `navigation3-runtime`, `navigation3-ui`, and the Kotlin serialization plugin. Define each destination as a serializable `NavKey`. Store those keys in a `rememberNavBackStack(Home)` stack, then render the current entry with `NavDisplay`. Navigate forward by adding a destination key and handle back by removing the last key when the stack has more than one entry. Use the entry provider to map each key type to its screen.
+
+The remaining examples model equivalent navigation patterns using Nav2 APIs. Check the [migration guide](https://developer.android.com/guide/navigation/navigation-3/migration-guide) before porting nested graphs, saved state, or deep links.
+
+## Navigation Compose 2 Setup
 
 Navigation in Compose centres on three elements: `NavController`, `NavHost`, and route definitions.
 

@@ -56,11 +56,11 @@ This path assumes you can already program and understand concepts like pointers,
 
 ## Rust Edition
 
-This path targets **Rust 2021 edition** (stable since Rust 1.56). Key edition milestones:
+This path uses **Rust 2024 edition**, available since Rust 1.85. Editions let crates adopt language changes independently. See the [Rust Edition Guide](https://doc.rust-lang.org/edition-guide/rust-2024/index.html) for the full list and migration guidance.
 
 | Edition | Notable Changes |
 |---------|----------------|
 | 2015 | Initial stable release |
 | 2018 | Module system overhaul, async/await (1.39), NLL borrow checker |
 | 2021 | Disjoint capture in closures, IntoIterator for arrays, cleaner defaults |
-| 2024 | (In progress) RPIT lifetime capture rules, `gen` blocks |
+| 2024 | Updated return-position `impl Trait` lifetime capture rules, reserved `gen` keyword, Cargo resolver 3 |

@@ -16,7 +16,7 @@ Go ships with a comprehensive toolchain — dependency management, testing, lint
 ```
 module github.com/yourname/myproject
 
-go 1.22
+go 1.27
 
 require (
     github.com/gorilla/mux v1.8.1

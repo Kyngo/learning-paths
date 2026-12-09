@@ -21,7 +21,7 @@ stages:
 
 build-app:
   stage: build
-  image: node:20-alpine
+  image: node:24-alpine
   script:
     - npm ci
     - npm run build
@@ -31,7 +31,7 @@ build-app:
 
 test-app:
   stage: test
-  image: node:20-alpine
+  image: node:24-alpine
   script:
     - npm ci
     - npm test
@@ -269,7 +269,7 @@ include:
 ```yaml
 # Define a template (prefixed with dot = hidden job)
 .deploy-template:
-  image: alpine:3.19
+  image: alpine:3.25
   before_script:
     - apk add --no-cache curl
   script:

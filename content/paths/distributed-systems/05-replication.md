@@ -147,7 +147,7 @@ Client read  ◄────── Node 1  x=42
 
 Write quorum: W = 2 of 3  ✓
 Read quorum:  R = 2 of 3  ✓
-W + R > N → guaranteed to overlap → read sees latest write
+W + R > N → read and completed write quorums overlap
 ```
 
 ### Quorum Condition
@@ -165,9 +165,11 @@ Where:
 
 | Configuration | W | R | Tolerance | Use case |
 |--------------|---|---|-----------|----------|
-| Strict majority | ⌈(N+1)/2⌉ | ⌈(N+1)/2⌉ | Read & write survive ⌊N/2⌋ failures | Default (balanced) |
+| Strict majority | ⌊N/2⌋ + 1 | ⌊N/2⌋ + 1 | Read & write survive ⌊(N−1)/2⌋ failures | Default (balanced) |
 | Write-heavy | N | 1 | Reads from any node | High read throughput, low write availability |
 | Read-heavy | 1 | N | Writes to any node | High write throughput, low read availability |
+
+The inequality guarantees an intersection when both operations use the same fixed replica set. A reader also needs version comparison and reconciliation rules to choose a value. Concurrent writes, writes that fail after reaching some replicas, and the repair policy determine whether successive reads can observe older data. [Cassandra's read-repair documentation](https://cassandra.apache.org/doc/latest/cassandra/managing/operating/read_repair.html) shows how blocking repair supports monotonic quorum reads.
 
 ### Sloppy Quorums and Hinted Handoff
 
