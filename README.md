@@ -122,4 +122,4 @@ The files are written to `dist/ebooks/learning-paths.pdf` and `dist/ebooks/learn
 
 GitHub Actions deploys the site to GitHub Pages on pushes to `master` or `main`. The [deployment workflow](.github/workflows/deploy.yml) pins the Hugo release and reads the Go version from `go.mod`.
 
-The workflow also generates both ebooks. Download `learning-paths-pdf` or `learning-paths-epub` from the run's **Artifacts** section.
+The workflow publishes both ebook files under **Assets** in the [latest GitHub release](https://github.com/Kyngo/learning-paths/releases/latest). Release tags use `YYMMDDXX`, with the date in Madrid time and a daily sequence starting at `01`. Signed-in repository users can also access the workflow's build artifacts.
