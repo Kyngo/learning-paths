@@ -7,6 +7,10 @@ type: docs
 
 A structured collection of learning paths covering fundamental and advanced software engineering topics. Each path is self-contained, progresses from basics to advanced concepts, and includes diagrams where they aid understanding.
 
+## Read offline
+
+{{< button href="https://github.com/Kyngo/learning-paths/releases/latest/download/learning-paths.pdf" >}}Download PDF{{< /button >}} {{< button href="https://github.com/Kyngo/learning-paths/releases/latest/download/learning-paths.epub" >}}Download EPUB{{< /button >}}
+
 ## How to Use
 
 1. Pick a path from the **sidebar** based on your current goals

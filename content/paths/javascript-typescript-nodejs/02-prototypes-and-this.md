@@ -247,7 +247,7 @@ flowchart TD
     B -->|Yes| C["this = new object"]
     B -->|No| D{Explicit bind?<br>call/apply/bind}
     D -->|Yes| E["this = specified object"]
-    D -->|No| F{Method call?<br>obj.method()}
+    D -->|No| F{"Method call?<br>obj.method()"}
     F -->|Yes| G["this = obj"]
     F -->|No| H{Arrow function?}
     H -->|Yes| I["this = enclosing lexical this"]

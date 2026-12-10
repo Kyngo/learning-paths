@@ -103,7 +103,7 @@ Model-View-ViewModel separates UI (View), presentation logic (ViewModel), and do
 
 ```mermaid
 graph LR
-    A[View<br/>SwiftUI structs] -->|reads| B[ViewModel<br/>@Observable class]
+    A[View<br/>SwiftUI structs] -->|reads| B["ViewModel<br/>@Observable class"]
     A -->|user actions| B
     B -->|fetches/updates| C[Model<br/>Data + Business Logic]
     C -->|data| B
