@@ -2,6 +2,8 @@
 public/
 resources/
 _vendor/
+dist/
+.venv/
 
 # OS
 .DS_Store

@@ -101,6 +101,25 @@ Or for web development:
 Programming Logic → JavaScript/TypeScript/Node.js → Frontend Development → Terraform → AWS
 ```
 
+## Ebook Export
+
+The export uses the published Hugo pages in their learning-path order. It writes one PDF and one EPUB 3 with clickable contents for every path and numbered section. Mermaid diagrams are embedded as images for offline reading. If Mermaid cannot render a diagram, the export retains its source.
+
+Install Python 3.12+, Hugo and Go, Pandoc 3.14+, and WeasyPrint 70+. On macOS, Homebrew provides the command-line tools.
+
+```bash
+brew install hugo go pandoc weasyprint
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r scripts/ebook-requirements.txt
+python -m playwright install chromium
+python scripts/export-ebooks.py
+```
+
+The files are written to `dist/ebooks/learning-paths.pdf` and `dist/ebooks/learning-paths.epub`. Use `--output-dir` to choose another destination. If Google Chrome is already installed, you can skip the Chromium download and pass `--browser-channel chrome` to the export script.
+
 ## Deployment
 
 GitHub Actions deploys the site to GitHub Pages on pushes to `master` or `main`. The [deployment workflow](.github/workflows/deploy.yml) pins the Hugo release and reads the Go version from `go.mod`.
+
+The workflow also generates both ebooks. Download `learning-paths-pdf` or `learning-paths-epub` from the run's **Artifacts** section.

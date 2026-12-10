@@ -1,0 +1,27 @@
+img, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+figure {
+  margin: 1em auto;
+  text-align: center;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+table {
+  width: 100%;
+  font-size: 0.9em;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 0.35em;
+  border-bottom: 1px solid #aeb8bf;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}

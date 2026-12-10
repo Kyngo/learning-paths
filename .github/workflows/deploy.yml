@@ -67,6 +67,50 @@ jobs:
         with:
           path: ./public
 
+      - name: Set up Python for ebook export
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install ebook export tools
+        env:
+          PANDOC_VERSION: "3.14"
+          PANDOC_LINUX_AMD64_SHA256: "dedb81f20345b76d7168ba551d90abceb707977fece789a79874094fe3833915"
+        run: |
+          package="$RUNNER_TEMP/pandoc.deb"
+          curl --fail --location --silent --show-error \
+            --output "$package" \
+            "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb"
+          echo "$PANDOC_LINUX_AMD64_SHA256  $package" | sha256sum --check
+          sudo dpkg -i "$package"
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+            fonts-dejavu-core fonts-dejavu-mono fonts-noto-color-emoji
+          python -m pip install -r scripts/ebook-requirements.txt "weasyprint==70.0"
+          python -m playwright install --with-deps chromium
+
+      - name: Generate PDF and EPUB
+        env:
+          HUGO_CACHEDIR: ${{ runner.temp }}/hugo_cache
+          TZ: Europe/Madrid
+        run: python scripts/export-ebooks.py
+
+      - name: Upload PDF
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: learning-paths-pdf
+          path: dist/ebooks/learning-paths.pdf
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload EPUB
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: learning-paths-epub
+          path: dist/ebooks/learning-paths.epub
+          if-no-files-found: error
+          compression-level: 0
+
   deploy:
     environment:
       name: github-pages
