@@ -38,8 +38,15 @@ h4, h5, h6 { font-size: 11pt; }
 h3, h4, h5, h6 { bookmark-level: none; }
 
 .cover {
-  padding-top: 1.7in;
+  padding-top: 1in;
   break-after: page;
+}
+
+.cover-logo {
+  display: block;
+  width: 0.92in;
+  height: 0.92in;
+  margin-bottom: 0.28in;
 }
 
 .cover-title {

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <title>Learning Paths</title>
+  <rect x="2" y="2" width="92" height="92" rx="21" fill="#142c42" stroke="#548ba0" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 31c-9-6-19-8-30-7v40c11-1 21 1 30 7 9-6 19-8 30-7V24c-11-1-21 1-30 7Zm0 0v40"
+          stroke="#f4f8fc" stroke-width="4"/>
+    <path d="M28 37c5 0 9 2 12 4m-12 6c5 0 9 2 12 4"
+          stroke="#a9c2d6" stroke-width="3"/>
+    <path d="M55 47h6m0 0 8-11m-8 11 8 6" stroke="#70dccb" stroke-width="3"/>
+  </g>
+  <g fill="#70dccb">
+    <circle cx="55" cy="47" r="2.75"/>
+    <circle cx="69" cy="36" r="2.75"/>
+    <circle cx="69" cy="53" r="2.75"/>
+  </g>
+</svg>

@@ -2,6 +2,7 @@
 """Export the published Hugo learning paths as one PDF and one EPUB."""
 
 import argparse
+import base64
 import csv
 import hashlib
 import shutil
@@ -10,10 +11,11 @@ import sys
 import tempfile
 from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urljoin, urlsplit
+from zipfile import ZipFile
 
-from lxml import html
+from lxml import etree, html
 from playwright.sync_api import Error as BrowserError, sync_playwright
 
 
@@ -21,6 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 TITLE = "Software Engineering Learning Paths"
 STEM = "learning-paths"
+READING_NOTE = (
+    "The PDF edition runs to more than 3,000 pages. Use the table of contents to jump to the "
+    "topics that interest you or help in your role. Read a single section or follow a whole "
+    "learning path at your own pace. Feel free to skip anything you don’t need right now."
+)
 
 
 @dataclass(frozen=True)
@@ -145,7 +152,7 @@ def extract(chapter, site, landing, targets):
     return article
 
 
-def render_diagrams(book, site, work, channel):
+def render_diagrams(book, site, work, browser):
     diagrams = defaultdict(list)
     for element in book.xpath('//pre[contains(concat(" ", normalize-space(@class), " "), " mermaid ")]'):
         diagrams[element.text_content().strip()].append(element)
@@ -155,53 +162,94 @@ def render_diagrams(book, site, work, channel):
     images = work / "diagrams"
     images.mkdir()
     rendered = 0
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel=channel)
-        page = browser.new_page(viewport={"width": 1200, "height": 900}, device_scale_factor=1.5)
-        page.route("**/*", lambda resource: resource.abort())
-        page.set_content("""<!doctype html><meta charset="utf-8">
-            <style>
-            body { margin: 0; background: white; }
-            #diagram { display: inline-block; padding: 8px; max-width: 1140px; }
-            #diagram svg { display: block; height: auto; }
-            </style>
-            <div id="diagram"></div>""")
-        page.add_script_tag(path=str(site / "mermaid.min.js"))
-        page.evaluate("""() => mermaid.initialize({
-            startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true,
-            theme: "neutral", fontFamily: "Arial, sans-serif",
-        })""")
-        print(f"Rendering {len(diagrams)} distinct Mermaid diagrams...", flush=True)
-        for number, (source, elements) in enumerate(diagrams.items()):
-            identifier = hashlib.sha256(source.encode()).hexdigest()[:16]
-            image = images / f"diagram-{identifier}.png"
-            try:
-                page.evaluate("""async ({id, source}) => {
-                    const target = document.querySelector("#diagram");
-                    target.replaceChildren();
-                    const {svg} = await mermaid.render(id, source);
-                    target.innerHTML = svg;
-                }""", {"id": f"mermaid-{number}", "source": source})
-                svg = page.locator("#diagram svg")
-                label = svg.locator("title").all_text_contents()
-                svg.screenshot(path=image, timeout=5000, animations="disabled")
-            except BrowserError:
-                if page.is_closed():
-                    raise
-                for element in elements:
-                    element.set("class", "diagram-source")
-                continue
+    page = browser.new_page(viewport={"width": 1200, "height": 900}, device_scale_factor=1.5)
+    page.route("**/*", lambda resource: resource.abort())
+    page.set_content("""<!doctype html><meta charset="utf-8">
+        <style>
+        body { margin: 0; background: white; }
+        #diagram { display: inline-block; padding: 8px; max-width: 1140px; }
+        #diagram svg { display: block; height: auto; }
+        </style>
+        <div id="diagram"></div>""")
+    page.add_script_tag(path=str(site / "mermaid.min.js"))
+    page.evaluate("""() => mermaid.initialize({
+        startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true,
+        theme: "neutral", fontFamily: "Arial, sans-serif",
+    })""")
+    print(f"Rendering {len(diagrams)} distinct Mermaid diagrams...", flush=True)
+    for number, (source, elements) in enumerate(diagrams.items()):
+        identifier = hashlib.sha256(source.encode()).hexdigest()[:16]
+        image = images / f"diagram-{identifier}.png"
+        try:
+            page.evaluate("""async ({id, source}) => {
+                const target = document.querySelector("#diagram");
+                target.replaceChildren();
+                const {svg} = await mermaid.render(id, source);
+                target.innerHTML = svg;
+            }""", {"id": f"mermaid-{number}", "source": source})
+            svg = page.locator("#diagram svg")
+            label = svg.locator("title").all_text_contents()
+            svg.screenshot(path=image, timeout=5000, animations="disabled")
+        except BrowserError:
+            if page.is_closed():
+                raise
             for element in elements:
-                figure = html.Element("figure", attrib={"class": "diagram"})
-                alternative = label[0] if label else "Mermaid diagram"
-                append(figure, "img", src=str(image), alt=alternative)
-                element.getparent().replace(element, figure)
-                rendered += 1
-        browser.close()
+                element.set("class", "diagram-source")
+            continue
+        for element in elements:
+            figure = html.Element("figure", attrib={"class": "diagram"})
+            alternative = label[0] if label else "Mermaid diagram"
+            append(figure, "img", src=str(image), alt=alternative)
+            element.getparent().replace(element, figure)
+            rendered += 1
+    page.close()
     total = sum(len(elements) for elements in diagrams.values())
     if not rendered:
         raise ValueError("Mermaid rendered no diagrams. Check the browser and the Hugo theme assets.")
     print(f"Rendered {rendered} of {total} diagrams. {total - rendered} kept as Mermaid source.", flush=True)
+
+
+def render_epub_cover(browser, cover, output):
+    page = browser.new_page(viewport={"width": 576, "height": 864})
+    page.route("**/*", lambda resource: resource.abort())
+    style = (SCRIPTS / "ebook-print.css").read_text(encoding="utf-8")
+    markup = html.tostring(cover, encoding="unicode")
+    # Match the PDF margins. The EPUB cover is an image, so omit the web link.
+    page.set_content(f"""<!doctype html><meta charset="utf-8">
+        <style>
+        {style}
+        body {{ padding: 0 0.53in; background: white; }}
+        .cover a {{ display: none; }}
+        </style>
+        {markup}
+    """)
+    page.locator(".cover-logo").evaluate("image => image.decode()")
+    page.evaluate("document.fonts.ready")
+    page.screenshot(path=output)
+    page.close()
+
+
+def add_epub_reading_note(source, output):
+    with ZipFile(source) as book:
+        container = etree.fromstring(book.read("META-INF/container.xml"))
+        package_path = container.xpath("//*[local-name()='rootfile']/@full-path")[0]
+        package = etree.fromstring(book.read(package_path))
+        nav_href = next(item.get("href") for item in package.xpath("//*[local-name()='manifest']/*")
+                        if "nav" in item.get("properties", "").split())
+        nav_path = str(PurePosixPath(package_path).parent / unquote(nav_href))
+        document = etree.fromstring(book.read(nav_path))
+        toc = document.xpath("//x:nav[@epub:type='toc']", namespaces={
+            "x": "http://www.w3.org/1999/xhtml",
+            "epub": "http://www.idpf.org/2007/ops",
+        })[0]
+        # An EPUB TOC nav accepts a heading and list. Keep the note beside it.
+        note = etree.Element("{http://www.w3.org/1999/xhtml}p", {"class": "reading-note"})
+        note.text = READING_NOTE
+        toc.addprevious(note)
+        nav = etree.tostring(document.getroottree(), encoding="utf-8", xml_declaration=True)
+        with ZipFile(output, "w") as updated:
+            for entry in book.infolist():
+                updated.writestr(entry, nav if entry.filename == nav_path else book.read(entry))
 
 
 def write_html(path, document):
@@ -227,20 +275,34 @@ def export(work, output, channel):
                **{"class": "path-title" if chapter.overview else "lesson-title"})
         body.append(extract(chapter, site, landing, targets))
 
-    render_diagrams(body, site, work, channel)
+    logo = base64.b64encode((site / "logo.svg").read_bytes()).decode("ascii")
+    front = html.Element("div", attrib={"class": "front-matter"})
+    cover = append(front, "div", **{"class": "cover"})
+    append(cover, "img", src=f"data:image/svg+xml;base64,{logo}", alt="",
+           **{"class": "cover-logo"})
+    append(cover, "p", TITLE, **{"class": "cover-title"})
+    append(cover, "p", f"{len(paths)} learning paths · {len(chapters) - len(paths)} sections")
+    append(cover, "a", "Read online", href=urljoin(landing, "../"))
+
+    epub_cover = work / "cover.png"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel=channel)
+        render_epub_cover(browser, cover, epub_cover)
+        render_diagrams(body, site, work, browser)
+        browser.close()
+
     ebook_html = work / "ebook.html"
     write_html(ebook_html, document)
+    pandoc_epub = work / "pandoc.epub"
     epub = work / f"{STEM}.epub"
     print("Writing EPUB...", flush=True)
     run("pandoc", str(ebook_html), "--from=html", "--to=epub3", "--toc", "--toc-depth=2",
         "--split-level=2", "--metadata", f"title={TITLE}", "--metadata", "lang=en",
-        "--css", str(SCRIPTS / "ebook.css"), "--output", str(epub))
+        "--epub-cover-image", str(epub_cover), "--epub-title-page=false",
+        "--css", str(SCRIPTS / "ebook.css"), "--output", str(pandoc_epub))
+    add_epub_reading_note(pandoc_epub, epub)
 
-    front = html.Element("div", attrib={"class": "front-matter"})
-    cover = append(front, "div", **{"class": "cover"})
-    append(cover, "p", TITLE, **{"class": "cover-title"})
-    append(cover, "p", f"{len(paths)} learning paths · {len(chapters) - len(paths)} sections")
-    append(cover, "a", "Read online", href=urljoin(landing, "../"))
+    append(front, "p", READING_NOTE, **{"class": "reading-note"})
     contents = append(front, "nav", **{"class": "contents"})
     append(contents, "h1", "Contents")
     path_list = append(contents, "ul")

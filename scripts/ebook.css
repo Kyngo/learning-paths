@@ -25,3 +25,7 @@ th, td {
   vertical-align: top;
   overflow-wrap: anywhere;
 }
+
+.reading-note {
+  margin-bottom: 1.5em;
+}

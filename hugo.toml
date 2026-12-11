@@ -17,7 +17,7 @@ title = "Software Engineering Learning Paths"
   BookSearch = true            # Enable search
 
   # Logo and branding
-  BookLogo = "logo.png"
+  BookLogo = "logo.svg"
 
 [markup]
   [markup.tableOfContents]
