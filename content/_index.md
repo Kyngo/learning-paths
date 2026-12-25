@@ -58,5 +58,6 @@ Programming Logic → JavaScript/TypeScript/Node.js → Frontend Development →
 | [Networking]({{< relref "/paths/networking" >}}) | TCP/IP, DNS, HTTP, subnetting, network architecture |
 | [IT Fundamentals]({{< relref "/paths/it-fundamentals" >}}) | Operating systems, hardware, computer assembly, security basics |
 | [Cybersecurity]({{< relref "/paths/cybersecurity" >}}) | Threat landscape, cryptography, OSINT, offensive/defensive security |
+| [ISO 27001]({{< relref "/paths/iso-27001" >}}) | Information security management systems, risk treatment, Annex A, audits, certification |
 | [AI and Large Language Models]({{< relref "/paths/ai-llms" >}}) | Neural networks, transformers, LLMs, RAG, agents, MCP, prompt engineering |
 | [Soft Skills]({{< relref "/paths/soft-skills" >}}) | Communication, leadership, collaboration, career growth |

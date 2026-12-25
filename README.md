@@ -53,6 +53,7 @@ This repository provides in-depth, technically rigorous learning material for so
 | IT Fundamentals | Operating systems, hardware, computer assembly, security basics |
 | Cybersecurity | Threat landscape, cryptography, OSINT, offensive/defensive security |
 | Web Security | OWASP Top 10, XSS, CSRF, OAuth 2.0, OIDC, transport security, API security |
+| ISO 27001 | Information security management systems, risk treatment, Annex A, audits, certification |
 | AI and Large Language Models | Neural networks, transformers, LLMs, RAG, agents, MCP, prompt engineering |
 | Soft Skills | Communication, leadership, collaboration, career growth |
 
